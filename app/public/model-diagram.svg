@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" font-family="'JetBrains Mono', monospace">
+  <defs>
+    <linearGradient id="md-cyan" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset="1" stop-color="#A78BFA"/>
+    </linearGradient>
+    <marker id="md-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#5B6B85"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="675" fill="#0B1220"/>
+  <!-- grid texture -->
+  <g stroke="#94A3B8" stroke-opacity="0.07" stroke-width="1">
+    <path d="M0 75 H1200 M0 150 H1200 M0 225 H1200 M0 300 H1200 M0 375 H1200 M0 450 H1200 M0 525 H1200 M0 600 H1200"/>
+    <path d="M75 0 V675 M150 0 V675 M225 0 V675 M300 0 V675 M375 0 V675 M450 0 V675 M525 0 V675 M600 0 V675 M675 0 V675 M750 0 V675 M825 0 V675 M900 0 V675 M975 0 V675 M1050 0 V675 M1125 0 V675"/>
+  </g>
+
+  <!-- ===== Left: historical traffic data ===== -->
+  <text x="80" y="90" fill="#9AA8C0" font-size="15" letter-spacing="3">GEÇMİŞ TRAFİK VERİSİ</text>
+  <g>
+    <rect x="60" y="120" width="240" height="88" rx="12" fill="#111A2E" stroke="#1B2740" stroke-width="1.5"/>
+    <text x="84" y="156" fill="#22D3EE" font-size="14">t-24sa</text>
+    <text x="84" y="184" fill="#5B6B85" font-size="13">süre örnekleri · 5dk</text>
+
+    <rect x="60" y="228" width="240" height="88" rx="12" fill="#111A2E" stroke="#1B2740" stroke-width="1.5"/>
+    <text x="84" y="264" fill="#22D3EE" font-size="14">t-7g</text>
+    <text x="84" y="292" fill="#5B6B85" font-size="13">haftalık örüntü</text>
+
+    <rect x="60" y="336" width="240" height="88" rx="12" fill="#111A2E" stroke="#1B2740" stroke-width="1.5"/>
+    <text x="84" y="372" fill="#FBBF24" font-size="14">canlı akış</text>
+    <text x="84" y="400" fill="#5B6B85" font-size="13">Routes API · departureTime</text>
+
+    <rect x="60" y="444" width="240" height="88" rx="12" fill="#111A2E" stroke="#1B2740" stroke-width="1.5"/>
+    <text x="84" y="480" fill="#9AA8C0" font-size="14">bağlam</text>
+    <text x="84" y="508" fill="#5B6B85" font-size="13">gün · saat · hava · etkinlik</text>
+  </g>
+
+  <!-- arrows left -> model -->
+  <g stroke="#5B6B85" stroke-width="1.5" fill="none" marker-end="url(#md-arrow)">
+    <path d="M 300 164 C 360 164, 380 300, 430 310"/>
+    <path d="M 300 272 C 360 272, 390 320, 430 328"/>
+    <path d="M 300 380 C 360 380, 390 350, 430 346"/>
+    <path d="M 300 488 C 370 488, 380 380, 430 364"/>
+  </g>
+
+  <!-- ===== Middle: model block ===== -->
+  <text x="450" y="90" fill="#9AA8C0" font-size="15" letter-spacing="3">ZAMAN SERİSİ MODELİ</text>
+  <rect x="430" y="120" width="300" height="430" rx="16" fill="#111A2E" stroke="#A78BFA" stroke-opacity="0.5" stroke-width="1.5"/>
+  <!-- neural layers -->
+  <g>
+    <rect x="460" y="150" width="240" height="60" rx="10" fill="#A78BFA" fill-opacity="0.10" stroke="#A78BFA" stroke-opacity="0.7" stroke-width="1.5"/>
+    <text x="482" y="186" fill="#A78BFA" font-size="14">embedding · gün/saat</text>
+
+    <rect x="460" y="232" width="240" height="80" rx="10" fill="#A78BFA" fill-opacity="0.16" stroke="#A78BFA" stroke-opacity="0.8" stroke-width="1.5"/>
+    <text x="482" y="264" fill="#A78BFA" font-size="14">temporal blok ×3</text>
+    <text x="482" y="292" fill="#5B6B85" font-size="12">dilated conv / attention</text>
+
+    <rect x="460" y="334" width="240" height="60" rx="10" fill="#A78BFA" fill-opacity="0.10" stroke="#A78BFA" stroke-opacity="0.7" stroke-width="1.5"/>
+    <text x="482" y="370" fill="#A78BFA" font-size="14">gradient boosting</text>
+
+    <rect x="460" y="416" width="240" height="60" rx="10" fill="#22D3EE" fill-opacity="0.08" stroke="#22D3EE" stroke-opacity="0.7" stroke-width="1.5"/>
+    <text x="482" y="452" fill="#22D3EE" font-size="14">quantile çıkış P10/P50/P90</text>
+  </g>
+  <!-- layer connectors -->
+  <g stroke="#5B6B85" stroke-width="1.2">
+    <line x1="580" y1="210" x2="580" y2="232"/>
+    <line x1="580" y1="312" x2="580" y2="334"/>
+    <line x1="580" y1="394" x2="580" y2="416"/>
+  </g>
+  <text x="452" y="530" fill="#5B6B85" font-size="12">nightly retrain · rolling origin eval</text>
+
+  <!-- arrows model -> output -->
+  <g stroke="#5B6B85" stroke-width="1.5" fill="none" marker-end="url(#md-arrow)">
+    <path d="M 730 300 C 780 300, 790 290, 830 288"/>
+    <path d="M 730 380 C 780 380, 790 380, 830 380"/>
+  </g>
+
+  <!-- ===== Right: forecast curve chart ===== -->
+  <text x="850" y="90" fill="#9AA8C0" font-size="15" letter-spacing="3">TAHMİN EĞRİSİ</text>
+  <rect x="830" y="120" width="310" height="430" rx="16" fill="#111A2E" stroke="#1B2740" stroke-width="1.5"/>
+  <!-- axes -->
+  <g stroke="#1B2740" stroke-width="1.5">
+    <line x1="860" y1="160" x2="860" y2="470"/>
+    <line x1="860" y1="470" x2="1110" y2="470"/>
+  </g>
+  <g fill="#5B6B85" font-size="11">
+    <text x="852" y="492">şimdi</text>
+    <text x="930" y="492">+30dk</text>
+    <text x="1004" y="492">+60dk</text>
+    <text x="1074" y="492">+2sa</text>
+    <text x="862" y="156">süre</text>
+  </g>
+  <!-- uncertainty band -->
+  <path d="M 860 300 C 910 300, 940 240, 985 236 C 1030 232, 1070 260, 1110 252
+           L 1110 320 C 1070 330, 1030 300, 985 306 C 940 312, 910 372, 860 372 Z"
+        fill="#A78BFA" fill-opacity="0.08"/>
+  <!-- historical solid cyan -->
+  <path d="M 860 336 C 890 342, 915 330, 945 336" fill="none" stroke="#22D3EE" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- forecast dashed violet -->
+  <path d="M 945 336 C 980 336, 1000 268, 1035 272 C 1070 276, 1090 292, 1110 288"
+        fill="none" stroke="#A78BFA" stroke-width="2.5" stroke-dasharray="7 6" stroke-linecap="round"/>
+  <!-- recommended departure -->
+  <line x1="1035" y1="170" x2="1035" y2="470" stroke="#34D399" stroke-width="2" stroke-dasharray="3 5"/>
+  <rect x="985" y="150" width="150" height="34" rx="17" fill="#34D399" fill-opacity="0.14" stroke="#34D399" stroke-opacity="0.8" stroke-width="1.2"/>
+  <text x="1002" y="172" fill="#34D399" font-size="13">18:30 çık · 28 dk</text>
+  <circle cx="1035" cy="272" r="5" fill="#34D399"/>
+  <text x="880" y="530" fill="#5B6B85" font-size="12">düz: gerçek · kesikli: tahmin</text>
+
+  <!-- bottom flow labels -->
+  <g fill="#5B6B85" font-size="12">
+    <text x="330" y="640">veri</text>
+    <text x="560" y="640">model</text>
+    <text x="880" y="640">öneri</text>
+  </g>
+  <path d="M 60 620 L 1140 620" stroke="url(#md-cyan)" stroke-width="2" stroke-dasharray="10 8"/>
+</svg>

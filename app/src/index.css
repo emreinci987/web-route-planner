@@ -1,0 +1,192 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* YolZeka dark theme mapped onto shadcn vars (single theme: dark) */
+    --background: 222 47% 5%;            /* ink-950 */
+    --foreground: 216 47% 96%;           /* paper */
+    --card: 222 47% 8%;                  /* ink-900 */
+    --card-foreground: 216 47% 96%;
+    --popover: 222 47% 8%;
+    --popover-foreground: 216 47% 96%;
+    --primary: 187 85% 53%;              /* cyan */
+    --primary-foreground: 222 47% 5%;
+    --secondary: 221 45% 12%;            /* ink-800 */
+    --secondary-foreground: 216 47% 96%;
+    --muted: 221 45% 12%;
+    --muted-foreground: 219 20% 68%;     /* mist */
+    --accent: 221 45% 12%;
+    --accent-foreground: 187 85% 53%;
+    --destructive: 0 91% 71%;            /* red */
+    --destructive-foreground: 216 47% 96%;
+    --border: 220 41% 18%;               /* ink-700 */
+    --input: 220 41% 18%;
+    --ring: 187 85% 53%;
+    --radius: 0.75rem;
+    --sidebar-background: 222 47% 8%;
+    --sidebar-foreground: 216 47% 96%;
+    --sidebar-primary: 187 85% 53%;
+    --sidebar-primary-foreground: 222 47% 5%;
+    --sidebar-accent: 221 45% 12%;
+    --sidebar-accent-foreground: 216 47% 96%;
+    --sidebar-border: 220 41% 18%;
+    --sidebar-ring: 187 85% 53%;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-ink-950 text-paper font-sans antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  ::selection {
+    @apply bg-cyan/30 text-paper;
+  }
+
+  * {
+    @apply border-ink-700;
+  }
+
+  /* dark scrollbar */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #070b14;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1b2740;
+    border-radius: 999px;
+    border: 2px solid #070b14;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #2a3a5c;
+  }
+}
+
+@layer utilities {
+  /* Gradient vurgu metni: cyan -> violet */
+  .text-gradient {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(100deg, #22d3ee 10%, #a78bfa 90%);
+  }
+
+  /* CTA gradyanı */
+  .bg-cta {
+    background-image: linear-gradient(135deg, #22d3ee, #0891b2);
+  }
+  .bg-cta-hover:hover {
+    filter: brightness(1.1);
+  }
+
+  /* Harita ızgara dokusu */
+  .bg-map-grid {
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+
+  /* Noise overlay (banding önleme) */
+  .noise-overlay {
+    background-image: url('/noise-texture.png');
+    background-repeat: repeat;
+    background-size: 512px 512px;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer base {
+  @media (prefers-reduced-motion: reduce) {
+    .animate-marquee-y,
+    .animate-route-dash,
+    .animate-route-flow,
+    .animate-pulse-ring,
+    .animate-bounce-soft,
+    .animate-glow-pulse {
+      animation: none !important;
+    }
+  }
+}
+
+/* ===== Planner (/planla) eklemeleri — mevcut kuralları değiştirmez ===== */
+
+@layer utilities {
+  /* Skeleton shimmer — 1.4s loop */
+  .skeleton-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  .skeleton-shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 20%,
+      rgba(238, 243, 251, 0.06) 50%,
+      transparent 80%
+    );
+    animation: yz-shimmer 1.4s linear infinite;
+  }
+}
+
+@keyframes yz-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@layer components {
+  /* DepartureChart zaman kaydırıcısı */
+  .yz-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    border-radius: 999px;
+    background: #1b2740;
+    outline: none;
+    cursor: pointer;
+  }
+  .yz-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: #22d3ee;
+    border: 3px solid #070b14;
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.55);
+  }
+  .yz-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: #22d3ee;
+    border: 3px solid #070b14;
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.55);
+  }
+  .yz-slider:focus-visible {
+    box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.5);
+  }
+}
+
+@layer base {
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton-shimmer::after {
+      animation: none !important;
+    }
+  }
+}
