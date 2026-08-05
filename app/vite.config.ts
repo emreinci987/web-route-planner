@@ -10,7 +10,8 @@ export default defineConfig({
   base: './',
   plugins: [inspectAttr(), react()],
   server: {
-    port: 3000,
+    port: 5175,
+    strictPort: true,
   },
   resolve: {
     alias: {

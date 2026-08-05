@@ -118,13 +118,16 @@ describe('FEATURE: /planla rota planlayıcı', () => {
     }
   })
 
-  it('ulaşım modu seçimi (tablist + 4 tab)', () => {
+  it('ulaşım modu seçimi (tablist + 2 tab)', () => {
     renderRoute('/planla')
     const tablist = screen.getByRole('tablist', { name: 'Ulaşım modu' })
     expect(tablist).toBeInTheDocument()
-    for (const mode of ['Araba', 'Yürüyüş', 'Bisiklet', 'Toplu taşıma']) {
+    for (const mode of ['Araba', 'Yürüyüş']) {
       expect(screen.getAllByRole('tab', { name: mode }).length).toBeGreaterThan(0)
     }
+    // bisiklet ve toplu taşıma kaldırıldı
+    expect(screen.queryByRole('tab', { name: 'Bisiklet' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Toplu taşıma' })).not.toBeInTheDocument()
   })
 
   it('boş durum: EmptyState + hızlı deneme chip\'leri', () => {
@@ -339,8 +342,8 @@ describe('A11Y spot-check', () => {
     renderRoute('/planla')
     const drive = screen.getAllByRole('tab', { name: 'Araba' })[0]!
     expect(drive).toHaveAttribute('aria-selected', 'true')
-    const bike = screen.getAllByRole('tab', { name: 'Bisiklet' })[0]!
-    expect(bike).toHaveAttribute('aria-selected', 'false')
+    const walk = screen.getAllByRole('tab', { name: 'Yürüyüş' })[0]!
+    expect(walk).toHaveAttribute('aria-selected', 'false')
   })
 
   it('ikon butonların erişilebilir adı var (takas, konum, menü)', () => {

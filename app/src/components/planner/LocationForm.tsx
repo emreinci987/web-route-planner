@@ -105,7 +105,9 @@ export default function LocationForm({
         className={cn(
           'flex w-full items-center justify-center gap-2 rounded-xl py-3.5 font-semibold transition',
           canSearch
-            ? 'bg-cta bg-cta-hover text-ink-950 active:scale-[0.98]'
+            ? // bg-cta/bg-cta-hover cn()'teki tailwind-merge tarafından çakışma sanılıp
+              // siliniyor (ikisi de bg-* grubu) — standart sınıflar kullan
+              'bg-cyan text-ink-950 transition-colors hover:bg-cyan-deep active:scale-[0.98]'
             : 'cursor-not-allowed bg-ink-800 text-faint opacity-40',
         )}
       >

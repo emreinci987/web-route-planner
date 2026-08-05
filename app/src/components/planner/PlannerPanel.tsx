@@ -1,11 +1,12 @@
 import { motion } from 'framer-motion'
-import { Bike, Bus, Car, Footprints } from 'lucide-react'
+import { Car, Footprints } from 'lucide-react'
 import DeparturePanel from './DeparturePanel'
 import EmptyState from './EmptyState'
 import LocationForm from './LocationForm'
 import RouteList from './RouteList'
 import { ResultsSkeleton } from './Skeletons'
 import StepsPanel from './StepsPanel'
+import WeatherStrip from './WeatherStrip'
 import { FORECAST_HORIZON_MIN, FORECAST_STEP_MIN, type usePlanner } from '@/hooks/usePlanner'
 import { pushRecentRoute } from '@/lib/recentSearches'
 import type { Place, TravelMode } from '@/lib/types'
@@ -13,8 +14,6 @@ import type { Place, TravelMode } from '@/lib/types'
 const MODE_CHIPS: { key: TravelMode; label: string; icon: typeof Car }[] = [
   { key: 'drive', label: 'Araba', icon: Car },
   { key: 'walk', label: 'Yürüyüş', icon: Footprints },
-  { key: 'bicycle', label: 'Bisiklet', icon: Bike },
-  { key: 'transit', label: 'Toplu taşıma', icon: Bus },
 ]
 
 export interface PlannerPanelProps {
@@ -71,6 +70,11 @@ export default function PlannerPanel({
           onSearch={handleSearch}
           autocomplete={autocomplete}
         />
+        <WeatherStrip
+          origin={state.origin}
+          destination={state.destination}
+          service={planner.service}
+        />
       </motion.div>
 
       {state.status === 'idle' || state.status === 'locations-set' ? (
@@ -117,6 +121,8 @@ export default function PlannerPanel({
               forecasts={state.forecasts}
               stepMin={FORECAST_STEP_MIN}
               horizonMin={FORECAST_HORIZON_MIN}
+              plannedDeparture={planner.plannedDeparture}
+              onPlannedDepartureChange={planner.setPlannedDeparture}
             />
           ) : (
             <div className="mt-4 rounded-2xl border border-ink-700 bg-ink-800 p-5">

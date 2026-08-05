@@ -7,7 +7,8 @@ import {
   useMap,
 } from '@vis.gl/react-google-maps'
 import { decodePolyline } from '@/lib/geo'
-import { GOOGLE_MAPS_API_KEY, GOOGLE_MAPS_MAP_ID } from '@/lib/routing/RoutingService'
+import { GOOGLE_MAPS_API_KEY, GOOGLE_MAPS_MAP_ID, GOOGLE_MAPS_SATELLITE_MAP_ID } from '@/lib/routing/RoutingService'
+import { getRadarTileTemplate } from '@/lib/weather/weatherService'
 import type { LatLng } from '@/lib/types'
 import { routeColor } from './RouteCard'
 import type { MockMapProps } from './MockMap'
@@ -83,20 +84,35 @@ function RoutePolylines({
   return null
 }
 
-/** viewport yönetimi: fitBounds + focus fly-to + trafik katmanı + tilt */
+/** viewport yönetimi: fitBounds + focus fly-to + trafik katmanı + yağmur radarı + zoom + 2D/3D mod */
 function MapController({
   origin,
   destination,
   routes,
   focusPoint,
   showTraffic,
-  tilt,
-}: Pick<MockMapProps, 'origin' | 'destination' | 'routes' | 'focusPoint' | 'showTraffic' | 'tilt'>) {
+  showRain,
+  viewMode,
+  zoomSignal,
+}: Pick<
+  MockMapProps,
+  | 'origin'
+  | 'destination'
+  | 'routes'
+  | 'focusPoint'
+  | 'showTraffic'
+  | 'showRain'
+  | 'viewMode'
+  | 'zoomSignal'
+>) {
   const map = useMap()
   const trafficRef = useRef<google.maps.TrafficLayer | null>(null)
+  const rainRef = useRef<google.maps.ImageMapType | null>(null)
   const lastFocusNonce = useRef(0)
+  const lastZoomNonce = useRef(0)
+  const lastMapTypeId = useRef<string | null>(null)
 
-  useEffect(() => {
+  const fitAll = () => {
     if (!map) return
     const pts: LatLng[] = []
     for (const r of routes) pts.push(...decodePolyline(r.polyline))
@@ -106,6 +122,12 @@ function MapController({
     const bounds = new google.maps.LatLngBounds()
     pts.forEach((p) => bounds.extend(p))
     map.fitBounds(bounds, 72)
+  }
+
+  useEffect(() => {
+    if (!map) return
+    fitAll()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, routes, origin, destination])
 
   useEffect(() => {
@@ -114,6 +136,20 @@ function MapController({
     map.panTo(focusPoint.latLng)
     map.setZoom(15)
   }, [map, focusPoint])
+
+  // zoom +/- ve pusula-sıfırla (delta 0)
+  useEffect(() => {
+    if (!map || !zoomSignal || zoomSignal.nonce === lastZoomNonce.current) return
+    lastZoomNonce.current = zoomSignal.nonce
+    if (zoomSignal.delta === 0) {
+      map.setHeading(0)
+      map.setTilt(0)
+      fitAll()
+    } else {
+      map.setZoom((map.getZoom() ?? 11) + zoomSignal.delta)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, zoomSignal])
 
   useEffect(() => {
     if (!map) return
@@ -126,10 +162,91 @@ function MapController({
     }
   }, [map, showTraffic])
 
+  // yağmur radarı katmanı (RainViewer tile overlay, ~10 dk'da bir yenilenir)
   useEffect(() => {
     if (!map) return
-    map.setTilt(tilt ? 45 : 0)
-  }, [map, tilt])
+    let cancelled = false
+
+    const removeRainLayer = () => {
+      if (!rainRef.current) return
+      const overlays = map.overlayMapTypes
+      for (let i = 0; i < overlays.getLength(); i++) {
+        if (overlays.getAt(i) === rainRef.current) {
+          overlays.removeAt(i)
+          break
+        }
+      }
+      rainRef.current = null
+    }
+    const addRainLayer = async (forceRefresh: boolean) => {
+      const template = await getRadarTileTemplate(forceRefresh)
+      if (cancelled || !template) return
+      removeRainLayer()
+      // RainViewer ~z13'ün üstünü desteklemiyor; tile URL'sini z=12'ye clamp'le
+      // ve x/y'yi buna göre ölçekle. Google Maps yakın zoomda hâlâ yüksek
+      // çözünürlük ister ama her tile, z=12 tile'ının relevant bölümü olur.
+      const RAIN_MAX_ZOOM = 12
+      const layer = new google.maps.ImageMapType({
+        getTileUrl: (coord: google.maps.Point, zoom: number) => {
+          const sourceZ = Math.min(RAIN_MAX_ZOOM, zoom)
+          const scale = 1 << (zoom - sourceZ)
+          const xAtSourceZ = Math.floor(
+            (((coord.x % (1 << zoom)) + (1 << zoom)) % (1 << zoom)) / scale,
+          )
+          const yAtSourceZ = Math.floor(coord.y / scale)
+          if (yAtSourceZ < 0 || yAtSourceZ >= 1 << sourceZ) return ''
+          return template
+            .replace('{x}', String(xAtSourceZ))
+            .replace('{y}', String(yAtSourceZ))
+            .replace('{z}', String(sourceZ))
+        },
+        tileSize: new google.maps.Size(256, 256),
+        opacity: 0.6,
+        name: 'rain-radar',
+        maxZoom: RAIN_MAX_ZOOM,
+      })
+      rainRef.current = layer
+      map.overlayMapTypes.push(layer)
+    }
+
+    if (!showRain) {
+      removeRainLayer()
+      return
+    }
+    void addRainLayer(false)
+    const interval = window.setInterval(() => void addRainLayer(true), 10 * 60 * 1000)
+    return () => {
+      cancelled = true
+      window.clearInterval(interval)
+      removeRainLayer()
+    }
+  }, [map, showRain])
+
+  // 2D / 3D vektör / 3D uydu — tilt + heading + mapTypeId yönetimi
+  useEffect(() => {
+    if (!map) return
+    const is3d = viewMode !== '2d'
+    const targetTypeId =
+      viewMode === '3d-satellite'
+        ? google.maps.MapTypeId.HYBRID
+        : google.maps.MapTypeId.ROADMAP
+
+    // Cloud Console'dan vector Map ID set edilmişse setMapTypeId no-op olur;
+    // bu durumda '3d-satellite' gerçek uydu dokusu yerine vector style'da kalır.
+    // Photorealistic 3D uydu için Map Style'ı "Hybrid" tabanlı vector Map ID üret.
+    if (lastMapTypeId.current !== targetTypeId) {
+      map.setMapTypeId(targetTypeId)
+      lastMapTypeId.current = targetTypeId
+    }
+    map.setTilt(is3d ? (viewMode === '3d-satellite' ? 60 : 60) : 0)
+    // 3D moduna geçişte heading 0 (kuzey); kullanıcı sonrasında sürükleyip döndürebilir
+    if (is3d) map.setHeading(0)
+    // gestureHandling'i 3D'de cooperative yap → kullanıcı drag ile döndürür
+    map.setOptions({
+      gestureHandling: is3d ? 'cooperative' : 'greedy',
+      disableDefaultUI: true,
+    })
+  }, [map, viewMode])
 
   return null
 }
@@ -137,13 +254,19 @@ function MapController({
 function MapInner(props: MockMapProps) {
   const [activeInfo, setActiveInfo] = useState<'origin' | 'destination' | null>(null)
   const center = useMemo(() => ({ lat: 41.02, lng: 29.0 }), [])
+  // Uydu modunda + satellite Map ID varsa ona geç; yoksa vector ID ile kalır
+  const activeMapId =
+    props.viewMode === '3d-satellite' && GOOGLE_MAPS_SATELLITE_MAP_ID
+      ? GOOGLE_MAPS_SATELLITE_MAP_ID
+      : GOOGLE_MAPS_MAP_ID
 
   return (
     <GoogleMap
+      key={activeMapId /* Map ID değişince component'i yeniden mount et */}
       defaultCenter={center}
       defaultZoom={11}
-      mapId={GOOGLE_MAPS_MAP_ID || undefined}
-      styles={GOOGLE_MAPS_MAP_ID ? undefined : DARK_STYLES}
+      mapId={activeMapId || undefined}
+      styles={activeMapId ? undefined : DARK_STYLES}
       gestureHandling="greedy"
       disableDefaultUI
       zoomControl={false}
@@ -162,7 +285,9 @@ function MapInner(props: MockMapProps) {
         routes={props.routes}
         focusPoint={props.focusPoint}
         showTraffic={props.showTraffic}
-        tilt={props.tilt}
+        showRain={props.showRain}
+        viewMode={props.viewMode}
+        zoomSignal={props.zoomSignal}
       />
 
       {props.origin?.latLng && (

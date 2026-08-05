@@ -1,27 +1,16 @@
-import { forecastDurations } from '../predict/trafficModel'
+import { forecastDurations, forecastDurationsAround } from '../predict/trafficModel'
 import type {
   DepartureForecast,
   Maneuver,
   Place,
+  PlaceKind,
   RouteAlternative,
   RouteStep,
   TrafficLevel,
+  TravelMode,
 } from '../types'
 import { GOOGLE_MAPS_API_KEY } from './RoutingService'
 import type { ComputeRoutesOptions, RoutingService } from './RoutingService'
-
-/** Maps JS script'i APIProvider tarafından yüklenir — burada hazır olmasını bekleriz */
-async function waitForGoogleMaps(timeoutMs = 12_000): Promise<typeof google.maps> {
-  const start = Date.now()
-  for (;;) {
-    const g = (globalThis as { google?: { maps?: typeof google.maps } }).google
-    if (g?.maps) return g.maps
-    if (Date.now() - start > timeoutMs) {
-      throw new Error('Google Maps yüklenemedi (zaman aşımı)')
-    }
-    await new Promise((r) => setTimeout(r, 100))
-  }
-}
 
 const TRAVEL_MODE_MAP: Record<string, string> = {
   drive: 'DRIVE',
@@ -70,9 +59,48 @@ interface RoutesApiResponse {
   error?: { message?: string }
 }
 
+interface PlacesAutocompletePrediction {
+  placeId?: string
+  text?: { text?: string }
+  structuredFormat?: {
+    mainText?: { text?: string }
+    secondaryText?: { text?: string }
+  }
+  types?: string[]
+}
+
+interface PlacesAutocompleteResponse {
+  suggestions?: { placePrediction?: PlacesAutocompletePrediction }[]
+  error?: { message?: string }
+}
+
+interface PlaceDetailsResponse {
+  id?: string
+  displayName?: { text?: string }
+  formattedAddress?: string
+  location?: { latitude?: number; longitude?: number }
+  error?: { message?: string }
+}
+
+function inferKind(types?: string[]): PlaceKind {
+  if (!types) return 'address'
+  if (types.includes('airport')) return 'airport'
+  if (types.includes('transit_station') || types.includes('bus_station')) return 'transit'
+  if (
+    types.includes('neighborhood') ||
+    types.includes('sublocality') ||
+    types.includes('locality') ||
+    types.includes('administrative_area_level_4')
+  )
+    return 'neighborhood'
+  if (types.includes('establishment') || types.includes('point_of_interest')) return 'business'
+  return 'address'
+}
+
 /**
  * Google Maps Platform tabanlı servis:
- * - Places Autocomplete (JS API) ile yer önerisi
+ * - Places API (New) REST ile yer önerisi + koordinat çözümü
+ *   (legacy JS AutocompleteService/PlacesService 2025+ projelerinde kapalı)
  * - Routes API v2 ComputeRoutes (departureTime + trafikli süreler) REST ile
  * - Kalkış-zamanı tahmini: canlı trafik taban değerleri yerel zaman serisi
  *   modeline beslenir (her 5 dk için ayrı ComputeRoutes çağrısı kota maliyeti
@@ -81,50 +109,63 @@ interface RoutesApiResponse {
 export class GoogleRoutingService implements RoutingService {
   async autocomplete(query: string): Promise<Place[]> {
     if (query.trim().length < 2) return []
-    const maps = await waitForGoogleMaps()
-    const service = new maps.places.AutocompleteService()
-    return new Promise<Place[]>((resolve, reject) => {
-      service.getPlacePredictions(
-        { input: query, componentRestrictions: { country: 'tr' }, language: 'tr' },
-        (predictions, status) => {
-          if (status !== maps.places.PlacesServiceStatus.OK || !predictions) {
-            if (status === maps.places.PlacesServiceStatus.ZERO_RESULTS) return resolve([])
-            return reject(new Error(`Places hatası: ${status}`))
-          }
-          resolve(
-            predictions.slice(0, 6).map((p) => ({
-              id: p.place_id ?? p.description ?? '',
-              name: p.structured_formatting?.main_text ?? p.description ?? '',
-              address: p.structured_formatting?.secondary_text ?? '',
-              latLng: null,
-              kind: 'address' as const,
-            })),
-          )
-        },
-      )
+    const res = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': GOOGLE_MAPS_API_KEY,
+      },
+      body: JSON.stringify({
+        input: query,
+        languageCode: 'tr',
+        regionCode: 'tr',
+        includedRegionCodes: ['tr'],
+      }),
     })
+    const data = (await res.json()) as PlacesAutocompleteResponse
+    if (!res.ok) {
+      throw new Error(data.error?.message ?? `Places autocomplete hatası (${res.status})`)
+    }
+    return (data.suggestions ?? [])
+      .map((s) => s.placePrediction)
+      .filter((p): p is PlacesAutocompletePrediction => Boolean(p?.placeId))
+      .slice(0, 6)
+      .map((p): Place => {
+        const name = p.structuredFormat?.mainText?.text ?? p.text?.text ?? ''
+        const secondary = p.structuredFormat?.secondaryText?.text ?? ''
+        return {
+          id: p.placeId!,
+          name,
+          address: secondary || p.text?.text || '',
+          latLng: null,
+          kind: inferKind(p.types),
+        }
+      })
   }
 
-  /** Places Details ile koordinat çözümü (autocomplete seçiminde) */
+  /** Place Details (New) ile koordinat çözümü (autocomplete seçiminde) */
   async resolvePlace(place: Place): Promise<Place> {
     if (place.latLng) return place
-    const maps = await waitForGoogleMaps()
-    const service = new maps.places.PlacesService(document.createElement('div'))
-    return new Promise<Place>((resolve, reject) => {
-      service.getDetails(
-        { placeId: place.id, fields: ['geometry', 'name', 'formatted_address'], language: 'tr' },
-        (result, status) => {
-          const loc = result?.geometry?.location
-          if (status !== maps.places.PlacesServiceStatus.OK || !loc) {
-            return reject(new Error(`Yer detayı alınamadı: ${status}`))
-          }
-          resolve({
-            ...place,
-            latLng: { lat: loc.lat(), lng: loc.lng() },
-          })
+    const res = await fetch(
+      `https://places.googleapis.com/v1/places/${encodeURIComponent(place.id)}?languageCode=tr`,
+      {
+        headers: {
+          'X-Goog-Api-Key': GOOGLE_MAPS_API_KEY,
+          'X-Goog-FieldMask': 'id,displayName,formattedAddress,location',
         },
-      )
-    })
+      },
+    )
+    const data = (await res.json()) as PlaceDetailsResponse
+    const loc = data.location
+    if (!res.ok || loc?.latitude == null || loc?.longitude == null) {
+      throw new Error(data.error?.message ?? `Yer detayı alınamadı (${res.status})`)
+    }
+    return {
+      ...place,
+      name: data.displayName?.text || place.name,
+      address: data.formattedAddress || place.address,
+      latLng: { lat: loc.latitude, lng: loc.longitude },
+    }
   }
 
   async computeRoutes(
@@ -143,7 +184,9 @@ export class GoogleRoutingService implements RoutingService {
       travelMode: TRAVEL_MODE_MAP[options.travelMode] ?? 'DRIVE',
       routingPreference: options.travelMode === 'drive' ? 'TRAFFIC_AWARE' : undefined,
       computeAlternativeRoutes: true,
-      departureTime: new Date().toISOString(),
+      // Routes API geçmiş zamanı reddeder ("Timestamp must be set to a future
+      // time") — istek gidene kadar geçen süreye karşı 1 dk pay bırak
+      departureTime: new Date(Date.now() + 60_000).toISOString(),
       avoidTolls: options.avoid.tolls || undefined,
       avoidHighways: options.avoid.highways || undefined,
       avoidFerries: options.avoid.ferries || undefined,
@@ -206,8 +249,22 @@ export class GoogleRoutingService implements RoutingService {
     route: RouteAlternative,
     horizonMinutes: number,
     stepMinutes: number,
+    start?: Date,
+    travelMode?: TravelMode,
   ): Promise<DepartureForecast[]> {
-    return forecastDurations(route.durationSec, route.trafficDelaySec, new Date(), horizonMinutes, stepMinutes)
+    // planlı pencere + araba: trafik duyarlılığı kalibreli model (gece ölçümüyle
+    // bile gelecek pikleri üretir). Diğer modlarda trafik etkisi yok — düz seri.
+    if (start && (!travelMode || travelMode === 'drive')) {
+      return forecastDurationsAround(
+        route.durationSec,
+        route.trafficDelaySec,
+        new Date(),
+        start,
+        horizonMinutes,
+        stepMinutes,
+      )
+    }
+    return forecastDurations(route.durationSec, route.trafficDelaySec, start ?? new Date(), horizonMinutes, stepMinutes)
   }
 }
 

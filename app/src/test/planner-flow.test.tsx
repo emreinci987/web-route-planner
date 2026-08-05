@@ -74,15 +74,16 @@ describe('Planner sayfası — autocomplete → rota akışı', () => {
     }
   })
 
-  it('rota kartları süre/mesafe/trafik rozetiyle render edilir', async () => {
+  it('rota kartları süre/mesafe bilgisiyle render edilir', async () => {
     renderPlanner()
     await searchKadikoyToBesiktas()
     // başlık
     expect(screen.getAllByText(/rota bulundu/).length).toBeGreaterThan(0)
     // kartlar: summary'ler (İstanbul bölgesi)
     expect(screen.getAllByText('D-100 üzerinden').length).toBeGreaterThan(0)
-    // pik saatte trafik rozeti görünür
-    expect(screen.getAllByText(/trafik \+\d+ dk/).length).toBeGreaterThan(0)
+    // kartlarda süre ve mesafe metni var
+    expect(screen.getAllByText(/\d+ dk/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/\d+([.,]\d+)? km/).length).toBeGreaterThan(0)
     // seçili kart aria-pressed
     const selected = screen.getAllByRole('button', { pressed: true })
     expect(selected.length).toBeGreaterThan(0)
@@ -119,9 +120,13 @@ describe('Planner sayfası — autocomplete → rota akışı', () => {
     expect(initialValue).not.toBeNull()
   }, 15000)
 
-  it('adım adım navigasyon paneli açılır ve varış adımı içerir', async () => {
+  it('adım adım navigasyon "Yol tarifi al" ile açılır ve tüm adımları içerir', async () => {
     renderPlanner()
     await searchKadikoyToBesiktas()
+    // kapalı durumda buton görünür, adımlar gizli
+    const openBtns = await screen.findAllByRole('button', { name: /Yol tarifi al/ }, { timeout: 5000 })
+    expect(openBtns.length).toBeGreaterThan(0)
+    fireEvent.click(openBtns[0]!)
     expect(await screen.findAllByText('Yol tarifi', {}, { timeout: 5000 })).not.toHaveLength(0)
     expect(screen.getAllByText(/noktasından yola çık/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Beşiktaş noktasına var/).length).toBeGreaterThan(0)
@@ -167,9 +172,9 @@ describe('Planner sayfası — takas ve hızlı akış', () => {
     const walkTabs = screen.getAllByRole('tab', { name: 'Yürüyüş' })
     fireEvent.click(walkTabs[0]!)
     await waitFor(() => expect(walkTabs[0]).toHaveAttribute('aria-selected', 'true'), { timeout: 5000 })
-    // yürümede trafik gecikmesi yok → "akıcı" rozeti
+    // mod değişimi rotaları yeniden hesaplar
     await waitFor(
-      () => expect(screen.getAllByText('akıcı').length).toBeGreaterThan(0),
+      () => expect(screen.getAllByText(/rota bulundu/).length).toBeGreaterThan(0),
       { timeout: 5000 },
     )
   }, 20000)

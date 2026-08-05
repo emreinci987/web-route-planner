@@ -5,6 +5,7 @@ import { SplitText } from 'gsap/SplitText'
 import { useGSAP } from '@gsap/react'
 import { Map, Route, ChartLine, Navigation, CornerUpRight, CornerUpLeft, ArrowUp } from 'lucide-react'
 import { useReducedMotion } from '@/hooks/use-reduced-motion'
+import { fixGradientSplitWords } from '@/lib/splitTextGradient'
 import { cn } from '@/lib/utils'
 
 gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP)
@@ -239,6 +240,7 @@ export default function Features() {
       const splits: SplitText[] = []
       const titleSplit = new SplitText('[data-feat="title"]', { type: 'words' })
       splits.push(titleSplit)
+      fixGradientSplitWords(titleSplit)
       gsap.from(titleSplit.words, {
         y: 20,
         opacity: 0,
@@ -247,14 +249,25 @@ export default function Features() {
         ease: 'expo.out',
         scrollTrigger: { trigger: root.current, start: 'top 80%', once: true },
       })
-      gsap.from('[data-feat="grid"] > *', {
-        y: 48,
-        opacity: 0,
-        stagger: 0.12,
-        duration: 0.8,
-        ease: 'expo.out',
-        scrollTrigger: { trigger: '[data-feat="grid"]', start: 'top 80%', once: true },
-      })
+      // not: from() + scrollTrigger bu kurulumda bitiş değerlerini başlangıç
+      // durumundan (opacity:0) kaydediyor — animasyon 0→0 oynuyor ve kartlar
+      // görünmez kalıyor. Açık uç değerli fromTo ile çalışır.
+      gsap.fromTo(
+        '[data-feat="grid"] > *',
+        { y: 48, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          stagger: 0.12,
+          duration: 0.8,
+          ease: 'expo.out',
+          scrollTrigger: {
+            trigger: root.current?.querySelector('[data-feat="grid"]'),
+            start: 'top 80%',
+            once: true,
+          },
+        },
+      )
       return () => splits.forEach((s) => s.revert())
     },
     { scope: root, dependencies: [reduced] },

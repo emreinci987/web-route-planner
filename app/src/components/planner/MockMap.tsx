@@ -28,6 +28,8 @@ function makeProjector(bounds: { minLat: number; maxLat: number; minLng: number;
 
 const TRAFFIC_COLORS = { free: '#34D399', moderate: '#FBBF24', heavy: '#F87171' } as const
 
+export type ViewMode = '2d' | '3d-vector' | '3d-satellite'
+
 export interface MockMapProps {
   origin: Place | null
   destination: Place | null
@@ -38,8 +40,11 @@ export interface MockMapProps {
   onHoverRoute: (routeId: string | null) => void
   focusPoint: { latLng: LatLng; nonce: number } | null
   showTraffic: boolean
+  /** Yağmur radarı katmanı — şimdilik yalnızca GoogleMapView uygular */
+  showRain: boolean
   zoomSignal: { delta: number; nonce: number } | null
-  tilt: boolean
+  /** 2D düz / 3D vektör (tilt+heading) / 3D uydu (photorealistic) */
+  viewMode: ViewMode
   loading: boolean
 }
 
@@ -58,7 +63,7 @@ export default function MockMap({
   focusPoint,
   showTraffic,
   zoomSignal,
-  tilt,
+  viewMode,
   loading,
 }: MockMapProps) {
   const [zoom, setZoom] = useState(1)
@@ -177,7 +182,12 @@ export default function MockMap({
     <div
       className="absolute inset-0 overflow-hidden bg-ink-950"
       style={{
-        transform: tilt ? 'perspective(1100px) rotateX(34deg) scale(1.25)' : 'none',
+        transform:
+          viewMode === '3d-vector'
+            ? 'perspective(1100px) rotateX(34deg) scale(1.25)'
+            : viewMode === '3d-satellite'
+              ? 'perspective(1200px) rotateX(44deg) scale(1.32)'
+              : 'none',
         transformOrigin: '50% 65%',
         transition: 'transform 500ms cubic-bezier(0.22,1,0.36,1)',
       }}

@@ -8,6 +8,7 @@ import {
   CornerUpRight,
   Flag,
   Link2,
+  List,
   Merge,
   Printer,
   RotateCw,
@@ -43,6 +44,7 @@ export interface StepsPanelProps {
 }
 
 export default function StepsPanel({ route, destinationName, onFocusStep }: StepsPanelProps) {
+  const [open, setOpen] = useState(false)
   const [activeIdx, setActiveIdx] = useState<number | null>(null)
   const [copied, setCopied] = useState(false)
 
@@ -54,6 +56,22 @@ export default function StepsPanel({ route, destinationName, onFocusStep }: Step
     } catch {
       /* clipboard kapalı olabilir */
     }
+  }
+
+  if (!open) {
+    return (
+      <section aria-label="Yol tarifi" className="mt-6">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-ink-700 bg-ink-800 py-3 text-[14px] font-medium text-mist transition-colors hover:border-cyan/50 hover:text-cyan"
+        >
+          <List className="h-4 w-4" />
+          Yol tarifi al
+          <span className="font-mono text-[12px] text-faint">({route.steps.length} adım)</span>
+        </button>
+      </section>
+    )
   }
 
   return (
@@ -88,14 +106,14 @@ export default function StepsPanel({ route, destinationName, onFocusStep }: Step
       </div>
 
       <ol className="mt-3 max-h-80 space-y-1 overflow-y-auto pr-1">
-        {route.steps.slice(0, 8).map((step, i) => {
+        {route.steps.map((step, i) => {
           const Icon = MANEUVER_ICONS[step.maneuver] ?? ArrowUp
           return (
             <motion.li
               key={i}
               initial={{ opacity: 0, x: -16 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: i * 0.06, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ delay: Math.min(i, 12) * 0.04, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
             >
               <button
                 type="button"

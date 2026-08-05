@@ -38,6 +38,8 @@ export type PlannerAction =
   | { type: 'search-start' }
   | { type: 'search-success'; routes: RouteAlternative[]; updatedAt: number }
   | { type: 'search-failure'; message: string }
+  /** resolvePlace ile koordinatı çözülmüş noktaları state'e yazar (sonuçları temizlemeden) */
+  | { type: 'places-resolved'; origin: Place; destination: Place }
   | { type: 'select-route'; routeId: string }
   | { type: 'forecast-success'; routeId: string; forecasts: DepartureForecast[] }
   | { type: 'forecast-failure'; message: string }
@@ -112,6 +114,10 @@ export function plannerReducer(state: PlannerState, action: PlannerAction): Plan
         forecastRouteId: null,
         error: action.message,
       }
+    case 'places-resolved':
+      // mod değişimi gibi yeniden-arama akışları koordinatı state'ten okur;
+      // seçim metnini/kimliği koruyup sadece koordinatı tazele
+      return { ...state, origin: action.origin, destination: action.destination }
     case 'select-route': {
       if (!state.routes.some((r) => r.id === action.routeId)) return state
       const forecastValid = state.forecastRouteId === action.routeId

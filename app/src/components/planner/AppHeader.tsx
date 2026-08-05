@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { motion } from 'framer-motion'
-import { Bike, Bus, Car, Footprints, History, Settings } from 'lucide-react'
+import { Car, Footprints, History, Settings } from 'lucide-react'
 import { getRecentRoutes, type RecentRoute } from '@/lib/recentSearches'
 import type { AvoidOptions, Place, TravelMode } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -9,8 +9,6 @@ import { cn } from '@/lib/utils'
 const MODES: { key: TravelMode; label: string; icon: typeof Car }[] = [
   { key: 'drive', label: 'Araba', icon: Car },
   { key: 'walk', label: 'Yürüyüş', icon: Footprints },
-  { key: 'bicycle', label: 'Bisiklet', icon: Bike },
-  { key: 'transit', label: 'Toplu taşıma', icon: Bus },
 ]
 
 const AVOID_ITEMS: { key: keyof AvoidOptions; label: string }[] = [

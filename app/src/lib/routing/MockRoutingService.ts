@@ -1,5 +1,5 @@
 import { decodePolyline, encodePolyline, haversineMeters, syntheticPath } from '../geo'
-import { forecastDurations, trafficProfile } from '../predict/trafficModel'
+import { forecastDurations, forecastDurationsAround, trafficProfile } from '../predict/trafficModel'
 import type {
   DepartureForecast,
   LatLng,
@@ -8,6 +8,7 @@ import type {
   RouteAlternative,
   RouteStep,
   TrafficLevel,
+  TravelMode,
 } from '../types'
 import type { ComputeRoutesOptions, RoutingService } from './RoutingService'
 import { searchKnownPlaces } from './places'
@@ -144,9 +145,21 @@ export class MockRoutingService implements RoutingService {
     route: RouteAlternative,
     horizonMinutes: number,
     stepMinutes: number,
+    start?: Date,
+    travelMode?: TravelMode,
   ): Promise<DepartureForecast[]> {
     await sleep(Math.min(this.clock.latencyMs, 200))
-    return forecastDurations(route.durationSec, route.trafficDelaySec, this.clock.now(), horizonMinutes, stepMinutes)
+    if (start && (!travelMode || travelMode === 'drive')) {
+      return forecastDurationsAround(
+        route.durationSec,
+        route.trafficDelaySec,
+        this.clock.now(),
+        start,
+        horizonMinutes,
+        stepMinutes,
+      )
+    }
+    return forecastDurations(route.durationSec, route.trafficDelaySec, start ?? this.clock.now(), horizonMinutes, stepMinutes)
   }
 }
 

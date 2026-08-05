@@ -6,6 +6,7 @@ import { SplitText } from 'gsap/SplitText'
 import { useGSAP } from '@gsap/react'
 import { ArrowRight, ChevronDown, MoveRight } from 'lucide-react'
 import { useReducedMotion } from '@/hooks/use-reduced-motion'
+import { fixGradientSplitWords } from '@/lib/splitTextGradient'
 
 gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP)
 
@@ -81,10 +82,11 @@ export default function Hero() {
       // 1. Rozet
       tl.from('[data-hero="badge"]', { opacity: 0, scale: 0.9, duration: 0.3 }, 0.1)
 
-      // 2. H1 — karakter-level
-      const h1Split = new SplitText('[data-hero="h1"]', { type: 'chars' })
+      // 2. H1 — kelime-level (char split kelime ortasından satır kırıyordu)
+      const h1Split = new SplitText('[data-hero="h1"]', { type: 'words' })
       splits.push(h1Split)
-      tl.from(h1Split.chars, { y: 24, opacity: 0, stagger: 0.02, duration: 0.7 }, 0.2)
+      fixGradientSplitWords(h1Split)
+      tl.from(h1Split.words, { y: 24, opacity: 0, stagger: 0.045, duration: 0.6 }, 0.2)
 
       // 3. Alt başlık — word-level
       const subSplit = new SplitText('[data-hero="sub"]', { type: 'words' })

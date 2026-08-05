@@ -2,42 +2,13 @@ import { forwardRef } from 'react'
 import { motion } from 'framer-motion'
 import { Map as MapIcon } from 'lucide-react'
 import { formatDistance, formatDuration } from '@/lib/format'
-import type { RouteAlternative, TrafficLevel } from '@/lib/types'
+import type { RouteAlternative } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 export const ROUTE_COLORS = ['#22D3EE', '#A78BFA', '#7C8DB5'] as const
 
 export function routeColor(index: number): string {
   return ROUTE_COLORS[index % ROUTE_COLORS.length]!
-}
-
-const TRAFFIC_SEGMENT_COLORS: Record<TrafficLevel, string> = {
-  free: '#34D399',
-  moderate: '#FBBF24',
-  heavy: '#F87171',
-}
-
-/** Rota boyunca segment bazlı trafik yoğunluğu mini grafiği */
-function TrafficSparkline({ route }: { route: RouteAlternative }) {
-  const total = route.steps.reduce((s, st) => s + st.distanceM, 0) || 1
-  return (
-    <div className="flex h-8 w-full items-end gap-px" aria-hidden="true">
-      {route.steps
-        .filter((st) => st.distanceM > 0)
-        .map((st, i) => (
-          <div
-            key={i}
-            className="rounded-sm"
-            style={{
-              width: `${Math.max(4, (st.distanceM / total) * 100)}%`,
-              height: `${35 + (st.traffic === 'heavy' ? 60 : st.traffic === 'moderate' ? 35 : 10)}%`,
-              backgroundColor: TRAFFIC_SEGMENT_COLORS[st.traffic],
-              opacity: 0.85,
-            }}
-          />
-        ))}
-    </div>
-  )
 }
 
 export interface RouteCardProps {
@@ -53,7 +24,6 @@ const RouteCard = forwardRef<HTMLButtonElement, RouteCardProps>(function RouteCa
   { route, index, selected, dimmed, onSelect, onHover },
   ref,
 ) {
-  const delayMin = Math.round(route.trafficDelaySec / 60)
   return (
     <motion.button
       ref={ref}
@@ -99,28 +69,12 @@ const RouteCard = forwardRef<HTMLButtonElement, RouteCardProps>(function RouteCa
           {formatDuration(route.durationSec)}
         </span>
         <span className="tabular font-mono text-sm text-mist">{formatDistance(route.distanceM)}</span>
-        {delayMin > 0 ? (
-          <span className="rounded-full border border-amber/30 bg-amber/10 px-2.5 py-0.5 text-[12px] font-medium text-amber">
-            trafik +{delayMin} dk
-          </span>
-        ) : (
-          <span className="rounded-full border border-emerald/30 bg-emerald/10 px-2.5 py-0.5 text-[12px] font-medium text-emerald">
-            akıcı
-          </span>
-        )}
-      </div>
-
-      <div className="mt-3 flex items-end gap-3">
-        <div className="min-w-0 flex-1">
-          <TrafficSparkline route={route} />
-        </div>
         {route.hasTolls && (
           <span className="rounded-full border border-ink-700 bg-ink-800 px-2 py-0.5 text-[11px] text-faint">
             ücretli
           </span>
         )}
       </div>
-
     </motion.button>
   )
 })

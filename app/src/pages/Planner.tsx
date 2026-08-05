@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Group, Panel, Separator } from 'react-resizable-panels'
 import AppHeader from '@/components/planner/AppHeader'
 import BottomSheet from '@/components/planner/BottomSheet'
 import MapView from '@/components/planner/MapView'
@@ -9,9 +10,23 @@ import { pushRecentRoute } from '@/lib/recentSearches'
 import { formatDuration } from '@/lib/format'
 import type { LatLng, Place } from '@/lib/types'
 
+/** lg (1024px) üstü: resizable split-view; altı: tam ekran harita + bottom sheet */
+function useIsDesktop() {
+  const [isDesktop, setIsDesktop] = useState(
+    () => window.matchMedia('(min-width: 1024px)').matches,
+  )
+  useEffect(() => {
+    const mql = window.matchMedia('(min-width: 1024px)')
+    const onChange = () => setIsDesktop(mql.matches)
+    mql.addEventListener('change', onChange)
+    return () => mql.removeEventListener('change', onChange)
+  }, [])
+  return isDesktop
+}
+
 /**
  * /planla — Rota Planlayıcı (app-shell).
- * lg+ : 480px sol panel + harita split-view · lg altı: tam ekran harita + bottom sheet.
+ * lg+ : sürüklenebilir ayırıcılı sol panel + harita · lg altı: tam ekran harita + bottom sheet.
  * Layout Lenis'i bu rotada zaten kapatıyor; gövde scroll'unu da burada kilitleriz.
  */
 export default function Planner() {
@@ -19,6 +34,7 @@ export default function Planner() {
   const { state } = planner
   const [hoveredRouteId, setHoveredRouteId] = useState<string | null>(null)
   const [focusPoint, setFocusPoint] = useState<{ latLng: LatLng; nonce: number } | null>(null)
+  const isDesktop = useIsDesktop()
 
   // app-shell: sayfa seviyesinde scroll'u kilitle
   useEffect(() => {
@@ -67,6 +83,29 @@ export default function Planner() {
     </div>
   )
 
+  const mapView = (
+    <MapView
+      origin={state.origin}
+      destination={state.destination}
+      routes={state.routes}
+      selectedRouteId={state.selectedRouteId}
+      hoveredRouteId={hoveredRouteId}
+      onSelectRoute={onSelectRoute}
+      onHoverRoute={setHoveredRouteId}
+      focusPoint={focusPoint}
+      loading={state.status === 'routes-loading'}
+    />
+  )
+
+  const plannerPanel = (
+    <PlannerPanel
+      planner={planner}
+      onHoverRoute={setHoveredRouteId}
+      hoveredRouteId={hoveredRouteId}
+      onFocusStep={onFocusStep}
+    />
+  )
+
   return (
     <div className="relative flex h-[calc(100dvh-4rem)] flex-col overflow-hidden bg-ink-950">
       <AppHeader
@@ -80,40 +119,32 @@ export default function Planner() {
       />
 
       <div className="relative flex min-h-0 flex-1">
-        {/* sol panel — desktop */}
-        <aside className="hidden w-[480px] shrink-0 overflow-y-auto border-r border-ink-700 bg-ink-900 px-5 py-5 lg:block">
-          <PlannerPanel
-            planner={planner}
-            onHoverRoute={setHoveredRouteId}
-            hoveredRouteId={hoveredRouteId}
-            onFocusStep={onFocusStep}
-          />
-        </aside>
-
-        {/* harita */}
-        <div className="relative min-w-0 flex-1">
-          <MapView
-            origin={state.origin}
-            destination={state.destination}
-            routes={state.routes}
-            selectedRouteId={state.selectedRouteId}
-            hoveredRouteId={hoveredRouteId}
-            onSelectRoute={onSelectRoute}
-            onHoverRoute={setHoveredRouteId}
-            focusPoint={focusPoint}
-            loading={state.status === 'routes-loading'}
-          />
-        </div>
+        {isDesktop ? (
+          <Group orientation="horizontal" className="min-h-0 flex-1">
+            <Panel
+              defaultSize="480px"
+              minSize="320px"
+              maxSize="70%"
+              className="overflow-y-auto bg-ink-900"
+            >
+              <div className="px-5 py-5" data-testid="planner-panel">
+                {plannerPanel}
+              </div>
+            </Panel>
+            <Separator
+              className="w-1.5 shrink-0 cursor-col-resize bg-ink-800 transition-colors hover:bg-cyan/50 active:bg-cyan"
+              aria-label="Panel ile harita arasındaki ayırıcıyı sürükleyerek genişliği ayarla"
+            />
+            <Panel minSize="30%" className="relative">
+              {mapView}
+            </Panel>
+          </Group>
+        ) : (
+          <div className="relative min-w-0 flex-1">{mapView}</div>
+        )}
 
         {/* mobil bottom sheet */}
-        <BottomSheet summary={sheetSummary}>
-          <PlannerPanel
-            planner={planner}
-            onHoverRoute={setHoveredRouteId}
-            hoveredRouteId={hoveredRouteId}
-            onFocusStep={onFocusStep}
-          />
-        </BottomSheet>
+        <BottomSheet summary={sheetSummary}>{plannerPanel}</BottomSheet>
       </div>
 
       <PlannerToast

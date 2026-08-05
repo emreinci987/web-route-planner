@@ -9,7 +9,7 @@ test('mobil: bottom-sheet snap davranışı ve rota akışı', async ({ page }) 
   await page.goto('/planla')
 
   // desktop aside gizli, bottom sheet görünür
-  await expect(page.locator('aside')).toBeHidden()
+  await expect(page.getByTestId('planner-panel')).toBeHidden()
   const handle = page.getByRole('button', { name: /Paneli büyüt|Paneli küçült/ })
   await expect(handle).toBeVisible()
 

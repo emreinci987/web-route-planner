@@ -3,13 +3,14 @@ import gsap from 'gsap'
 import { SplitText } from 'gsap/SplitText'
 import { useGSAP } from '@gsap/react'
 import { useReducedMotion } from '@/hooks/use-reduced-motion'
+import { fixGradientSplitWords } from '@/lib/splitTextGradient'
 
 gsap.registerPlugin(SplitText, useGSAP)
 
 /**
  * Section 1 — Hero (70vh)
  * Full-width city-illustration.png + ink-950/65 overlay + noise.
- * H1: ilk satır karakter-level, ikinci satır word-level SplitText.
+ * H1: iki satır da word-level SplitText (char split kelime ortasından satır kırıyordu).
  * Arka plan: yavaş Ken Burns (scale 1→1.08 + y -20px, 12s, linear, bir kez).
  */
 export default function AboutHero() {
@@ -31,12 +32,13 @@ export default function AboutHero() {
 
       tl.from('[data-hero="overline"]', { opacity: 0, y: 12, duration: 0.5 }, 0.1)
 
-      const line1 = new SplitText('[data-hero="h1-line1"]', { type: 'chars' })
+      const line1 = new SplitText('[data-hero="h1-line1"]', { type: 'words' })
       splits.push(line1)
-      tl.from(line1.chars, { y: 26, opacity: 0, stagger: 0.025, duration: 0.8 }, 0.2)
+      tl.from(line1.words, { y: 26, opacity: 0, stagger: 0.05, duration: 0.7 }, 0.2)
 
       const line2 = new SplitText('[data-hero="h1-line2"]', { type: 'words' })
       splits.push(line2)
+      fixGradientSplitWords(line2)
       tl.from(line2.words, { y: 14, opacity: 0, stagger: 0.06, duration: 0.6 }, 0.75)
 
       tl.from('[data-hero="sub"]', { opacity: 0, y: 16, duration: 0.7 }, 1.05)

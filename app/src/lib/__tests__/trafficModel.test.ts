@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  dateToTimeInput,
   estimateConfidence,
   findBestDeparture,
+  findBestDepartureAround,
   forecastDurations,
+  forecastDurationsAround,
   isStableForecast,
+  timeInputToDate,
   trafficProfile,
   trafficTrendAt,
 } from '@/lib/predict/trafficModel'
@@ -253,5 +257,129 @@ describe('trafficTrendAt', () => {
   })
   it('gece yarısı geçişinde hata fırlatmaz', () => {
     expect(typeof trafficTrendAt(weekdayAt(23, 55))).toBe('string')
+  })
+})
+
+describe('findBestDepartureAround', () => {
+  // ±90 dk pencere, 15 dk adım — 13 nokta (17:00–20:00)
+  const windowSeries = (): DepartureForecast[] => {
+    const durations = [50, 48, 46, 45, 44, 43, 40, 38, 39, 41, 37, 36, 35]
+    return durations.map((sec, k) => f(new Date(2025, 5, 17, 17, k * 15).toISOString(), sec * 60))
+  }
+  const anchor = weekdayAt(18, 30)
+
+  it('pencerenin minimumunu (en hızlı) bulur ve isRecommended işaretler', () => {
+    const rec = findBestDepartureAround(windowSeries(), anchor)
+    expect(rec.best.predictedDurationSec).toBe(35 * 60)
+    expect(rec.best.isRecommended).toBe(true)
+  })
+
+  it('anchor noktası planlanan saate en yakın tahmindir', () => {
+    const rec = findBestDepartureAround(windowSeries(), anchor)
+    expect(new Date(rec.anchorPoint.time).getHours()).toBe(18)
+    expect(new Date(rec.anchorPoint.time).getMinutes()).toBe(30)
+  })
+
+  it('kazanç planlanan andaki süreye göre hesaplanır', () => {
+    const rec = findBestDepartureAround(windowSeries(), anchor)
+    // anchor (18:30) = 40 dk, best = 35 dk → 5 dk kazanç
+    expect(rec.savingSec).toBe((40 - 35) * 60)
+  })
+
+  it('notBefore geçmişteki daha ucuz noktaları adaylıktan çıkarır', () => {
+    // 20:00 anchor; geçmişte 35 dk var ama notBefore sonrası en iyi 35'ten büyükse…
+    // seriyi ters çevirip geçmişe ucuz nokta koyalım
+    const series = windowSeries()
+    const rec = findBestDepartureAround(series, weekdayAt(20, 0), weekdayAt(19, 45))
+    // aday havuzu 19:45 sonrası: 41, 37, 36, 35 → best yine 35 (20:00)
+    expect(rec.best.predictedDurationSec).toBe(35 * 60)
+    const rec2 = findBestDepartureAround(series, weekdayAt(17, 0), weekdayAt(19, 0))
+    // 19:00 öncesi tüm ucuz noktalar elenir → adaylar 19:00+: 39,41,37,36,35
+    expect(rec2.best.predictedDurationSec).toBe(35 * 60)
+  })
+
+  it('anchor minimumun kendisiyse kazanç 0 olur (negatif üretmez)', () => {
+    const rec = findBestDepartureAround(windowSeries(), weekdayAt(20, 0))
+    expect(rec.savingSec).toBe(0)
+  })
+
+  it('boş seri hata fırlatır', () => {
+    expect(() => findBestDepartureAround([], anchor)).toThrow()
+  })
+})
+
+describe('forecastDurationsAround', () => {
+  const night = weekdayAt(22, 0) // gece ölçümü — gecikme ≈ 0
+
+  it('gece ölçümüyle bile ertesi sabah piki eğri olarak görünür', () => {
+    // freeFlow ≈ 20 dk, gece ölçümünde gecikme yok
+    const series = forecastDurationsAround(20 * 60, 0, night, new Date(2025, 5, 18, 6, 30), 180, 15)
+    const at = (h: number, m: number) =>
+      series.find((f) => {
+        const d = new Date(f.time)
+        return d.getHours() === h && d.getMinutes() === m
+      })!
+    const edge = at(6, 30).predictedDurationSec
+    const peak = at(8, 0).predictedDurationSec
+    expect(peak).toBeGreaterThan(edge + 60) // pik, pencere kenarından belirgin yüksek
+    expect(edge).toBeGreaterThan(19 * 60) // freeFlow'un altına düşmez
+  })
+
+  it('13 nokta üretir (±90 dk, 15 dk adım)', () => {
+    const series = forecastDurationsAround(20 * 60, 0, night, new Date(2025, 5, 18, 6, 30), 180, 15)
+    expect(series).toHaveLength(13)
+    expect(new Date(series[0]!.time).getHours()).toBe(6)
+    expect(new Date(series[12]!.time).getHours()).toBe(9)
+  })
+
+  it('pikte ölçülen rotada ölçülen duyarlılık baskın gelir', () => {
+    // sabah pikte ölçüm: base 40 dk, gecikme 20 dk → K ölçülen yüksek
+    const rushHour = weekdayAt(8, 0)
+    const series = forecastDurationsAround(40 * 60, 20 * 60, rushHour, weekdayAt(6, 30), 180, 15)
+    const peakSec = Math.max(...series.map((f) => f.predictedDurationSec))
+    expect(peakSec).toBeGreaterThan(34 * 60)
+  })
+
+  it('ölçüm anındaki tahmin base süreyle çelişmez (uzun rota regresyonu)', () => {
+    // 478 km otoyol: base 4sa51dk, gecikme 20 dk — K tabanı eğriyi şişirmesin
+    const base = 4 * 3600 + 51 * 60
+    const series = forecastDurationsAround(base, 20 * 60, night, new Date(2025, 5, 17, 20, 30), 180, 15)
+    const atMeasurement = series.find((f) => {
+      const d = new Date(f.time)
+      return d.getHours() === 22 && d.getMinutes() === 0
+    })!
+    // normalize edilmemiş olsaydı ~7 saat çıkardı; şimdi base'in ±%3'ü içinde
+    expect(Math.abs(atMeasurement.predictedDurationSec - base)).toBeLessThan(base * 0.03)
+  })
+})
+
+describe('timeInputToDate / dateToTimeInput', () => {
+  it('gelecekteki saat bugüne verilir', () => {
+    const now = weekdayAt(10, 0)
+    const d = timeInputToDate('18:30', now)!
+    expect(d.getDate()).toBe(17)
+    expect(d.getHours()).toBe(18)
+    expect(d.getMinutes()).toBe(30)
+  })
+
+  it('geçmişte kalan saat yarına kaydırılır', () => {
+    const now = weekdayAt(18, 45)
+    const d = timeInputToDate('18:30', now)!
+    expect(d.getDate()).toBe(18)
+  })
+
+  it('şu anın kendisi de yarına kaydırılır (≤ now)', () => {
+    const now = weekdayAt(18, 30)
+    expect(timeInputToDate('18:30', now)!.getDate()).toBe(18)
+  })
+
+  it('geçersiz girdi null döner', () => {
+    expect(timeInputToDate('25:00')).toBeNull()
+    expect(timeInputToDate('ab:cd')).toBeNull()
+    expect(timeInputToDate('')).toBeNull()
+  })
+
+  it('dateToTimeInput sıfır dolgulu HH:mm üretir', () => {
+    expect(dateToTimeInput(weekdayAt(8, 5))).toBe('08:05')
   })
 })

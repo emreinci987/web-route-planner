@@ -10,8 +10,11 @@ YolZeka'nın gerçek rota/trafik verisiyle çalışması için gereken Google AP
 |---|---|---|
 | **Maps JavaScript API** | ✅ Zorunlu | WebGL vektör haritanın tarayıcıda render edilmesi (koyu stil, tilt/3D, marker'lar, trafik katmanı) |
 | **Routes API** | ✅ Zorunlu | `computeRoutes` — iki nokta arası alternatif güzergâhlar, `departureTime` ile trafik-aware süre tahminleri (kalkış-zamanı önerisinin veri kaynağı) |
-| **Places API** | ✅ Zorunlu | Lokasyon inputlarında otomatik tamamlama (Autocomplete) ve seçilen yerin koordinata çözümlenmesi (Details) |
+| **Places API (New)** | ✅ Zorunlu | Lokasyon inputlarında otomatik tamamlama (`places:autocomplete`) ve seçilen yerin koordinata çözümlenmesi (`places/{id}`). Uygulama **REST (New)** uçlarını kullanır — legacy "Places API" yeterli değildir, Console'da **"Places API (New)"** etkin olmalı |
+| **Weather API** | 🔶 Opsiyonel | Seçilen başlangıç/varış noktalarının güncel hava durumu (`currentConditions:lookup`). Etkin değilse hava durumu şeridi kendini gizler, uygulama normal çalışır |
 | **Roads API** | 🔶 Opsiyonel | Snap-to-road — çizilen rotanın gerçek yol geometrisine oturtulması (görsel iyileştirme) |
+
+> **API gerektirmeyen özellikler:** Haritadaki **yağmur radarı katmanı** Google API'si kullanmaz — ücretsiz [RainViewer](https://www.rainviewer.com/api.html) tile servisiyle çalışır (anahtar gerekmez). Trafik katmanı Maps JavaScript API'ye dahildir, zoom/tilt kontrolleri ek API gerektirmez.
 
 > **Not:** Maps JavaScript API için mutlaka bir **Map ID** gerekir — WebGL vektör harita (tilt, heading, 3D) ve koyu harita stili ancak Map ID ile etkinleşir.
 
@@ -29,8 +32,10 @@ YolZeka'nın gerçek rota/trafik verisiyle çalışması için gereken Google AP
 Sol menü → **APIs & Services** → **Library** → sırayla ara ve **Enable** de:
 - `Maps JavaScript API`
 - `Routes API`
-- `Places API`
+- `Places API (New)`
+- (Opsiyonel) `Weather API`
 - (Opsiyonel) `Roads API`
+
 
 ### Adım 4 — API anahtarı oluştur ve KISITLA (önemli!)
 1. **APIs & Services** → **Credentials** → **Create Credentials** → **API key**.
@@ -49,12 +54,22 @@ Sol menü → **APIs & Services** → **Library** → sırayla ara ve **Enable**
 3. İsteğe bağlı: **Map Styles** bölümünden koyu bir stil oluşturup Map ID'ye bağla (uygulama stil yoksa da çalışır, kendi koyu fallback stilini kullanır).
 4. Oluşan **Map ID** değerini kopyala.
 
+### Adım 6b (opsiyonel) — Uydu 3D için Hybrid Map ID
+Rota planlayıcıda "Uydu" modunu photorealistic 3D çalıştırmak için:
+1. **Maps** → **Map Styles** → **Create Style** → **Hybrid** (veya Satellite) template.
+2. Stil kaydet → **Map Management** → **Create Map ID** → yine JavaScript + Vector, ama az önceki Hybrid stiline bağlı.
+3. Bu Map ID'yi `.env`'de `VITE_GOOGLE_MAPS_MAP_ID_SATELLITE` olarak ekle.
+4. **Map Tiles API** etkin olmalı (Cloud Console → APIs & Services → Library → "Map Tiles API" → Enable).
+
+> Boş bırakılırsa Uydu butonu disabled görünür; mevcut vector Map ID ile 2D ve 3D vektör modları çalışmaya devam eder.
+
 ### Adım 7 — Anahtarları projeye ekle
 Proje kökünde `.env` dosyası oluştur (veya mevcut `.env`'e ekle):
 
 ```env
 VITE_GOOGLE_MAPS_API_KEY=AIza...senin_anahtarin
 VITE_GOOGLE_MAPS_MAP_ID=senin_map_id_n
+VITE_GOOGLE_MAPS_MAP_ID_SATELLITE=opsiyonel_hybrid_map_id
 ```
 
 Sonra uygulamayı yeniden build et / başlat. `getRoutingService()` factory'si anahtarı görünce otomatik olarak **Google servislerine** geçer; anahtar yoksa mock servis çalışmaya devam eder. Kod değişikliği gerekmez.
@@ -75,7 +90,8 @@ Sonra uygulamayı yeniden build et / başlat. `getRoutingService()` factory'si a
 | `RefererNotAllowedMapError` | HTTP referrer kısıtına domain eklenmemiş | Credentials'ta site domainini ekle |
 | Routes API 403 `PERMISSION_DENIED` | Routes API etkin değil veya anahtar kısıtında eksik | API'yi etkinleştir + kısıta ekle |
 | Tilt/3D çalışmıyor | Map ID yok veya Raster seçilmiş | Vector Map ID oluştur, env'e ekle |
-| `REQUEST_DENIED` (Places) | Places API yeni Console'da "Places API (New)" olarak listelenir | Her iki varyantı da etkinleştirmeyi dene |
+| `REQUEST_DENIED` (Places) | Places API yeni Console'da "Places API (New)" olarak listelenir | "Places API (New)"i etkinleştir — uygulama REST (New) uçlarını kullanır |
+| Hava durumu şeridi görünmüyor | Weather API etkin değil | Library'den `Weather API`yi etkinleştir (birkaç dakika yayılma süresi olabilir) |
 | Fatura sürprizi | Kısıtsız anahtar / alarm yok | Adım 4 ve 5'i uygula |
 
 ## 5. Fiyatlandırma Özeti (2026 itibarıyla, güncel fiyatlar için resmi sayfaya bak)
