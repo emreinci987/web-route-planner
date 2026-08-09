@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-# YolZeka — tek komutla ayağa kaldırma scripti (macOS)
+# HTG — tek komutla ayağa kaldırma scripti (macOS)
 # Kullanım:
 #   ./baslat.sh            → bağımlılıkları kurar, dev sunucusunu 5175'te başlatır
 #   ./baslat.sh --test     → sunucudan önce unit testleri de koşturur
@@ -19,7 +19,7 @@ uyari(){ echo -e "${renk_sari}⚠ $1${renk_sifirla}"; }
 hata() { echo -e "${renk_kirmizi}✘ $1${renk_sifirla}" >&2; }
 
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "  YolZeka başlatılıyor → http://localhost:$PORT"
+echo "  HTG başlatılıyor → http://localhost:$PORT"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 # --- 1) Node.js ve npm kontrolü -----------------------------------

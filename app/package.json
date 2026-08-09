@@ -1,5 +1,5 @@
 {
-  "name": "yolzeka",
+  "name": "htg",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "build:test": "vite build --mode test --emptyOutDir"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

@@ -104,7 +104,10 @@ export default function RoutesApiLayer() {
         },
       )
 
-      return () => splits.forEach((s) => s.revert())
+      return () => {
+        splits.forEach((s) => s.revert())
+        gsap.set('[data-routes], [data-code-line]', { clearProps: 'all' })
+      }
     },
     { scope: root, dependencies: [reduced] },
   )
@@ -130,7 +133,7 @@ export default function RoutesApiLayer() {
           </p>
           <h3
             data-routes="h3"
-            className="mt-3 font-display text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-paper md:text-4xl"
+            className="mt-3 text-balance font-display text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-paper md:text-4xl"
           >
             Tek istek, <span className="text-gradient">çok senaryo</span>.
           </h3>

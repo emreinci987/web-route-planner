@@ -72,10 +72,10 @@ export default function Footer() {
       <div className="mx-auto max-w-7xl px-6 py-14">
         <div className="grid gap-10 md:grid-cols-4">
           <div>
-            <Link to="/" className="flex items-center gap-2.5" aria-label="YolZeka ana sayfa">
+            <Link to="/" className="flex items-center gap-2.5" aria-label="HTG ana sayfa">
               <img src="/logo.svg" alt="" width={32} height={32} className="rounded-lg" />
               <span className="font-display text-xl font-bold tracking-tight text-paper">
-                Yol<span className="text-cyan">Zeka</span>
+                HTG
               </span>
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-mist">
@@ -89,7 +89,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col gap-2 border-t border-ink-700/60 pt-6 text-xs text-faint md:flex-row md:items-center md:justify-between">
-          <p>© 2025 YolZeka — Google Maps Platform verileriyle güçlendirilmiştir.</p>
+          <p>© 2025 HTG — Google Maps Platform verileriyle güçlendirilmiştir.</p>
           <p>Harita verileri © Google — rota ve trafik bilgileri Google Routes API ile sağlanır.</p>
         </div>
       </div>

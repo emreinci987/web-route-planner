@@ -1,4 +1,4 @@
-# YolZeka — Çalıştırma Raporu
+# HTG — Çalıştırma Raporu
 
 **Tarih:** 2026-08-03
 **Amaç:** Bu repoyu sıfırdan (veya mevcut haliyle) macOS'ta ayağa kaldırmak için gereken her şey.
@@ -7,7 +7,7 @@
 
 ## 1. Bu Repo Nedir?
 
-**YolZeka** — Türkçe, akıllı rota planlayıcı web uygulaması. İki lokasyon arası alternatif güzergâhları gösterir ve "ne zaman çıkmalıyım?" sorusuna trafik tahmin modeliyle cevap verir.
+**HTG** — Türkçe, akıllı rota planlayıcı web uygulaması. İki lokasyon arası alternatif güzergâhları gösterir ve "ne zaman çıkmalıyım?" sorusuna trafik tahmin modeliyle cevap verir.
 
 - **Tamamen frontend** bir projedir — ayrı bir backend sunucusu **yoktur**. Tek çalıştırılacak şey Vite dev sunucusudur.
 - Kod `app/` klasöründedir; repo kökünde sadece dokümanlar ve `baslat.sh` vardır.

@@ -16,10 +16,10 @@ const LINKS = [
 
 function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-2.5" aria-label="YolZeka ana sayfa">
+    <Link to="/" className="flex items-center gap-2.5" aria-label="HTG ana sayfa">
       <img src="/logo.svg" alt="" width={32} height={32} className="rounded-lg" />
       <span className="font-display text-xl font-bold tracking-tight text-paper">
-        Yol<span className="text-cyan">Zeka</span>
+        HTG
       </span>
     </Link>
   )

@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    /* YolZeka dark theme mapped onto shadcn vars (single theme: dark) */
+    /* HTG dark theme mapped onto shadcn vars (single theme: dark) */
     --background: 222 47% 5%;            /* ink-950 */
     --foreground: 216 47% 96%;           /* paper */
     --card: 222 47% 8%;                  /* ink-900 */
@@ -75,6 +75,22 @@
   .text-gradient {
     @apply bg-clip-text text-transparent;
     background-image: linear-gradient(100deg, #22d3ee 10%, #a78bfa 90%);
+  }
+  /*
+   * GSAP SplitText, başlıkları word/char'lere bölerken .text-gradient span'inin
+   * içine yeni span/div ekler. background-clip:text ve background-image inherit
+   * olmadığı için inner word span'leri gradient'i kaybeder ve color:transparent
+   * inherit alarak görünmez olur. Tüm descendant element'lere aynı gradient'i
+   * açıkça uygulayarak düzeltiriz (span, div, * — SplitText'in ne eklediğinden
+   * bağımsız güvenli olmak için).
+   */
+  .text-gradient > *,
+  .text-gradient span,
+  .text-gradient div {
+    background-image: linear-gradient(100deg, #22d3ee 10%, #a78bfa 90%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 
   /* CTA gradyanı */

@@ -40,13 +40,13 @@ describe('Hakkında sayfası', () => {
     expect(quote?.textContent).toMatch(/doğru/)
     expect(quote?.textContent).toMatch(/zamanda/)
     expect(quote?.textContent).toMatch(/rotadır/)
-    expect(screen.getByText('— YolZeka Ekibi')).toBeInTheDocument()
+    expect(screen.getByText('— HTG Ekibi')).toBeInTheDocument()
   })
 
   it('iletişim mailto bağlantısı ve CTA linkleri doğru', () => {
     renderPage()
-    const mail = screen.getByRole('link', { name: 'merhaba@yolzeka.app' })
-    expect(mail).toHaveAttribute('href', 'mailto:merhaba@yolzeka.app')
+    const mail = screen.getByRole('link', { name: 'merhaba@htg.app' })
+    expect(mail).toHaveAttribute('href', 'mailto:merhaba@htg.app')
     expect(screen.getByRole('link', { name: /Rota Planla/ })).toHaveAttribute('href', '/planla')
     expect(screen.getByRole('link', { name: /SSS & API Rehberi/ })).toHaveAttribute(
       'href',

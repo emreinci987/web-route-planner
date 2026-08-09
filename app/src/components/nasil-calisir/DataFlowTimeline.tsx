@@ -55,7 +55,10 @@ export default function DataFlowTimeline() {
         0.05,
       )
 
-      return () => splits.forEach((s) => s.revert())
+      return () => {
+        splits.forEach((s) => s.revert())
+        gsap.set('[data-flow]', { clearProps: 'all' })
+      }
     },
     { scope: root, dependencies: [reduced] },
   )
@@ -65,7 +68,7 @@ export default function DataFlowTimeline() {
       <div className="mx-auto max-w-6xl px-6 py-16 md:py-24">
         <h3
           data-flow="h3"
-          className="text-center font-display text-2xl font-semibold leading-[1.25] tracking-[-0.01em] text-paper md:text-3xl"
+          className="mx-auto max-w-3xl text-balance text-center font-display text-2xl font-semibold leading-[1.25] tracking-[-0.01em] text-paper md:text-3xl"
         >
           İki nokta girdikten <span className="text-gradient">yarım saniye</span> sonra tahmin
           ekranında.

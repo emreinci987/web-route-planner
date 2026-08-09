@@ -1,4 +1,4 @@
-# YolZeka — Test Raporu
+# HTG — Test Raporu
 
 Tarih: 2026-03-12 · Branch: `tests` · Ortam: Node (jsdom) + Chromium headless
 
@@ -18,7 +18,7 @@ Tarih: 2026-03-12 · Branch: `tests` · Ortam: Node (jsdom) + Chromium headless
 | Capability | `src/test/capability.test.tsx` | 41 | 41 | 0 |
 | Mevcut (regresyon) | 5 dosya (`planner-core`, `app`, `info-pages`, `Hakkinda`, `Planner.smoke`) | 33 | 33 | 0 |
 | **Vitest toplam** | **15 dosya** | **211** | **211** | **0** |
-| E2E (Playwright) | `e2e/yolzeka.spec.ts` + `e2e/mobile.spec.ts` | 6 | 6 | 0 |
+| E2E (Playwright) | `e2e/htg.spec.ts` + `e2e/mobile.spec.ts` | 6 | 6 | 0 |
 
 Komutlar:
 - `npx vitest run` → **15 dosya / 211 test, tamamı yeşil** (~76 sn toplam, test süresi ~56 sn)

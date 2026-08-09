@@ -1,4 +1,4 @@
-# YolZeka — Özellik ↔ Test Eşlemesi (Feature Coverage)
+# HTG — Özellik ↔ Test Eşlemesi (Feature Coverage)
 
 Her envanter maddesi için DOM/model üzerinde iz doğrulayan testler.
 Dosya bazında kısaltmalar:
@@ -16,7 +16,7 @@ Dosya bazında kısaltmalar:
 - `core` = `src/lib/planner-core.test.ts` (mevcut)
 - `smoke` = `src/pages/Planner.smoke.test.tsx` (mevcut)
 - `info` = `src/test/info-pages.test.tsx` (mevcut)
-- `e2e` = `e2e/yolzeka.spec.ts`
+- `e2e` = `e2e/htg.spec.ts`
 
 ## Ana sayfa (/)
 

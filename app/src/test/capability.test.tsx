@@ -264,14 +264,14 @@ describe('FEATURE: /hakkinda', () => {
     const quote = container.querySelector('blockquote')
     expect(quote?.textContent).toMatch(/doğru/)
     expect(quote?.textContent).toMatch(/rotadır/)
-    expect(screen.getByText('— YolZeka Ekibi')).toBeInTheDocument()
+    expect(screen.getByText('— HTG Ekibi')).toBeInTheDocument()
   })
 
   it('iletişim CTA: mailto + sayfa linkleri', () => {
     renderRoute('/hakkinda')
-    expect(screen.getByRole('link', { name: 'merhaba@yolzeka.app' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'merhaba@htg.app' })).toHaveAttribute(
       'href',
-      'mailto:merhaba@yolzeka.app',
+      'mailto:merhaba@htg.app',
     )
     // navbar CTA + ContactCta aynı isimli linki içerir — en az biri /planla'ya gider
     const planLinks = screen.getAllByRole('link', { name: /Rota Planla/ })
@@ -283,7 +283,7 @@ describe('FEATURE: /hakkinda', () => {
 describe('FEATURE: Layout / gezinme', () => {
   it('navbar: logo + 4 route linki', () => {
     renderRoute('/')
-    expect(screen.getAllByRole('link', { name: 'YolZeka ana sayfa' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('link', { name: 'HTG ana sayfa' }).length).toBeGreaterThan(0)
     for (const label of ['Planlayıcı', 'Nasıl Çalışır', 'SSS', 'Hakkında']) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0)
     }
@@ -291,7 +291,7 @@ describe('FEATURE: Layout / gezinme', () => {
 
   it('footer: tüm sayfa linkleri', () => {
     renderRoute('/hakkinda')
-    expect(screen.getAllByRole('link', { name: 'YolZeka ana sayfa' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('link', { name: 'HTG ana sayfa' }).length).toBeGreaterThan(0)
   })
 
   it('navbar linkleri doğru href\'lere işaret eder', () => {

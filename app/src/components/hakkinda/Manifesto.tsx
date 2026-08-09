@@ -73,13 +73,13 @@ export default function Manifesto() {
     >
       <RouteCurve />
       <figure className="relative mx-auto max-w-4xl px-6 text-center">
-        <blockquote className="font-display text-3xl font-semibold leading-[1.2] tracking-[-0.02em] text-paper sm:text-5xl">
+        <blockquote className="text-balance font-display text-3xl font-semibold leading-[1.2] tracking-[-0.02em] text-paper sm:text-5xl">
           <span data-manifesto="quote-text">
             &ldquo;En iyi rota, doğru zamanda çıkılan rotadır.&rdquo;
           </span>
         </blockquote>
         <figcaption data-manifesto="sig" className="mt-8 text-sm font-medium text-faint">
-          — YolZeka Ekibi
+          — HTG Ekibi
         </figcaption>
       </figure>
     </section>

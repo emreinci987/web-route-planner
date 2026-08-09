@@ -1,4 +1,4 @@
-/** YolZeka planner çekirdek tipleri — saf veri, IO yok */
+/** HTG planner çekirdek tipleri — saf veri, IO yok */
 
 export interface LatLng {
   lat: number

@@ -108,7 +108,7 @@ export default function Numbers() {
     <section ref={root} className="border-y border-ink-700/60 bg-ink-900/40 py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-6">
         <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-faint">
-          Rakamlarla YolZeka
+          Rakamlarla HTG
         </h2>
         <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
           {STATS.map((stat) => (

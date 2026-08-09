@@ -1,7 +1,11 @@
 import { defineConfig, devices } from '@playwright/test'
 
 /**
- * YolZeka E2E — production build üzerinde `vite preview` ile koşar.
+ * HTG E2E — production build üzerinde `vite preview` ile koşar.
+ * Build `--mode test` ile alınır; bu da `.env.test` dosyasını yükler ve
+ * gerçek Google API anahtarlarını boş değerlerle override eder. Sonuç:
+ * uygulama deterministik mock mode'ta build olur, rota akışı referrer
+ * kısıtına takılmadan test edilebilir.
  * Not: preview sunucusu test runner tarafından otomatik başlatılır.
  */
 export default defineConfig({
@@ -29,7 +33,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run preview -- --port 4173 --strictPort',
+    command: 'npm run build:test && npm run preview -- --port 4173 --strictPort',
     url: 'http://localhost:4173',
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,

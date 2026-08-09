@@ -69,7 +69,7 @@ export default function CtaSection() {
         </h3>
         <div data-ssscta="in" className="mt-7 flex flex-wrap items-center justify-center gap-3">
           <a
-            href="https://github.com/yolzeka/yolzeka/issues/new"
+            href="https://github.com/htg/htg/issues/new"
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-2 rounded-full border border-ink-700 bg-ink-800 px-7 py-3 font-semibold text-paper transition hover:border-cyan/50 hover:text-cyan active:scale-[0.97]"

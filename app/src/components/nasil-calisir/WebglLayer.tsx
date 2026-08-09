@@ -61,7 +61,7 @@ export default function WebglLayer() {
 
   useGSAP(
     () => {
-      // madde listesi ilk girişte stagger (reduced-motion'da da içerik görünür kalsın diye from kullanıyoruz ama reduced'da atlıyoruz)
+      // reduced-motion'da içerik görünür kalsın
       if (reduced) return
 
       gsap.from('[data-webgl="bullet"]', {
@@ -99,19 +99,21 @@ export default function WebglLayer() {
         { strokeDashoffset: 0, duration: 0.5 },
         0.5,
       )
+
+      return () => gsap.set('[data-webgl]', { clearProps: 'all' })
     },
     { scope: root, dependencies: [reduced] },
   )
 
   return (
     <section ref={root} id="webgl-harita" className="scroll-mt-16 overflow-hidden">
-      <div className="mx-auto grid min-h-[calc(100dvh-4rem)] max-w-7xl items-center gap-10 px-6 py-16 lg:grid-cols-2 lg:gap-14">
+      <div className="mx-auto grid min-h-[calc(100dvh-4rem)] max-w-7xl items-center gap-10 px-6 py-16 md:py-24 lg:grid-cols-2 lg:gap-14">
         {/* sol metin */}
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-cyan">
             Katman 01 — Görselleştirme
           </p>
-          <h3 className="mt-3 font-display text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-paper md:text-4xl">
+          <h3 className="mt-3 text-balance font-display text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-paper md:text-4xl">
             Piksel değil, <span className="text-gradient">vektör</span>.
           </h3>
           <p className="mt-4 max-w-lg text-base leading-relaxed text-mist">

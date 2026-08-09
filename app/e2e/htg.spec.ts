@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * YolZeka E2E senaryoları (desktop) — production build + vite preview.
+ * HTG E2E senaryoları (desktop) — production build + vite preview.
  * Servis tarafı mock (API anahtarı yok) — deterministik mock routing devrede.
  * Latency: computeRoutes ~450ms, forecast ~200ms; expect timeout'ları buna göre.
  */
@@ -28,7 +28,7 @@ async function searchRoute(page: Page) {
 
 test('1) ana sayfa yüklenir, başlık ve hero görünür', async ({ page }) => {
   await page.goto('/')
-  await expect(page).toHaveTitle(/YolZeka/)
+  await expect(page).toHaveTitle(/HTG/)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('belirle')
   await expect(page.getByText('Akıllı Çıkış Zamanı Önerisi')).toBeVisible()
   // navbar linkleri

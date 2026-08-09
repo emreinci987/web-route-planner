@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import App from '@/App'
 
-describe('YolZeka scaffold', () => {
+describe('HTG scaffold', () => {
   it('ana sayfa hero başlığını render eder', () => {
     render(
       <MemoryRouter initialEntries={['/']}>

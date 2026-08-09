@@ -61,7 +61,7 @@ export default function Hero({ query, onQueryChange, resultCount, searching }: P
         </p>
         <h1
           data-sss="h1"
-          className="mt-4 max-w-3xl font-display text-4xl font-bold leading-[1.05] tracking-[-0.03em] text-paper md:text-6xl"
+          className="mt-4 max-w-3xl text-balance font-display text-4xl font-bold leading-[1.05] tracking-[-0.03em] text-paper md:text-6xl"
         >
           Soruların mı var? <span className="text-gradient">Cevaplar burada.</span>
         </h1>

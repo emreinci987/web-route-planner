@@ -96,7 +96,10 @@ export default function ArchitectureOverview() {
         scrollTrigger: { trigger: '[data-arch="steps"]', start: 'top 75%', once: true },
       })
 
-      return () => splits.forEach((s) => s.revert())
+      return () => {
+        splits.forEach((s) => s.revert())
+        gsap.set('[data-arch]', { clearProps: 'all' })
+      }
     },
     { scope: root, dependencies: [reduced] },
   )
@@ -106,11 +109,11 @@ export default function ArchitectureOverview() {
       <div className="text-center">
         <h2
           data-arch="h2"
-          className="font-display text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-paper md:text-[44px]"
+          className="text-balance font-display text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-paper md:text-[44px]"
         >
           Uçtan uca <span className="text-gradient">bir tahmin akışı</span>
         </h2>
-        <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-mist md:text-lg">
+        <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-mist md:text-lg">
           Sen iki nokta girersin. Gerisini 200 milisaniyelik bir orkestrasyon halleder.
         </p>
       </div>

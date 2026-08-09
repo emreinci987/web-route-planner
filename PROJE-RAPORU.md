@@ -1,7 +1,7 @@
-# YolZeka — Proje Raporu
+# HTG — Proje Raporu
 
 **Tarih:** 2026-08-03
-**Proje:** YolZeka — Akıllı rota planlayıcı ve "ne zaman çıkmalıyım?" asistanı
+**Proje:** HTG — Akıllı rota planlayıcı ve "ne zaman çıkmalıyım?" asistanı
 **Durum:** Tamamlandı — 211/211 unit+integration+performance+capability testi ve 6/6 E2E testi yeşil, production build başarılı.
 
 ---

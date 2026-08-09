@@ -56,7 +56,7 @@ const STEPS: { title: string; desc: string; code?: boolean }[] = [
   { title: '.env dosyasına ekle', desc: 'VITE_GOOGLE_MAPS_KEY ve VITE_GOOGLE_MAP_ID değerlerini tanımla.', code: true },
 ]
 
-const ENV_SNIPPET = 'VITE_GOOGLE_MAPS_KEY=AIza...senin-anahtarin\nVITE_GOOGLE_MAP_ID=yolzeka-dark-map-id'
+const ENV_SNIPPET = 'VITE_GOOGLE_MAPS_KEY=AIza...senin-anahtarin\nVITE_GOOGLE_MAP_ID=htg-dark-map-id'
 
 /** .env snippet'i + kopyala butonu */
 function EnvSnippet() {
@@ -95,7 +95,7 @@ function EnvSnippet() {
           {'\n'}
           <span className="text-violet">VITE_GOOGLE_MAP_ID</span>
           <span className="text-mist">=</span>
-          <span className="text-cyan">yolzeka-dark-map-id</span>
+          <span className="text-cyan">htg-dark-map-id</span>
         </code>
       </pre>
     </div>
@@ -176,7 +176,7 @@ export default function ApiGuide() {
           alıyorsun?
         </h2>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-mist">
-          YolZeka için Google Cloud Console'da bir proje açıp aşağıdaki 4 API'yi etkinleştirmen
+          HTG için Google Cloud Console'da bir proje açıp aşağıdaki 4 API'yi etkinleştirmen
           yeterli.
         </p>
 

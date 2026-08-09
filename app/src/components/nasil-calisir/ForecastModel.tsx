@@ -220,7 +220,10 @@ export default function ForecastModel() {
         scrollTrigger: { trigger: '[data-model="cards"]', start: 'top 80%', once: true },
       })
 
-      return () => splits.forEach((s) => s.revert())
+      return () => {
+        splits.forEach((s) => s.revert())
+        gsap.set('[data-model]', { clearProps: 'all' })
+      }
     },
     { scope: root, dependencies: [reduced] },
   )
@@ -260,11 +263,11 @@ export default function ForecastModel() {
           </p>
           <h2
             data-model="h2"
-            className="mx-auto mt-3 max-w-3xl font-display text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-paper md:text-[44px]"
+            className="mx-auto mt-3 max-w-3xl text-balance font-display text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-paper md:text-[44px]"
           >
             Trafik <span className="text-gradient">tekrar eder</span>. Biz de örüntüyü okuruz.
           </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-mist">
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-mist md:text-lg">
             Her gün 17:00–19:00 arası aynı köprü tıkanır. Model; haftanın günü, saat, mevsim ve
             canlı trafik sinyalini birleştirerek önümüzdeki 2 saat için 5 dakika çözünürlüklü süre
             eğrisi üretir. Gradient-boosted ağaçlar + mevsimsel bileşen; hafif, hızlı ve tarayıcıda

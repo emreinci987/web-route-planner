@@ -69,7 +69,10 @@ export default function CtaBand() {
         scrollTrigger: { trigger: root.current, start: 'top 75%', once: true },
       })
 
-      return () => splits.forEach((s) => s.revert())
+      return () => {
+        splits.forEach((s) => s.revert())
+        gsap.set('[data-nccta]', { clearProps: 'all' })
+      }
     },
     { scope: root, dependencies: [reduced] },
   )
@@ -80,7 +83,7 @@ export default function CtaBand() {
       <div className="relative mx-auto flex min-h-[50dvh] max-w-3xl flex-col items-center justify-center px-6 py-16 text-center md:py-24">
         <h2
           data-nccta="h2"
-          className="font-display text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-paper md:text-[44px]"
+          className="text-balance font-display text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-paper md:text-[44px]"
         >
           Merak ettiğin şey <span className="text-gradient">tahminde</span> mi?
         </h2>

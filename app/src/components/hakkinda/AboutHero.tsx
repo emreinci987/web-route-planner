@@ -72,7 +72,7 @@ export default function AboutHero() {
         >
           Hikâyemiz
         </p>
-        <h1 className="mt-4 font-display text-4xl font-bold leading-[1.05] tracking-[-0.03em] text-paper sm:text-6xl">
+        <h1 className="mt-4 text-balance font-display text-4xl font-bold leading-[1.05] tracking-[-0.03em] text-paper sm:text-6xl">
           <span data-hero="h1-line1" className="block">
             Trafikte kaybedilen
           </span>
@@ -81,7 +81,7 @@ export default function AboutHero() {
           </span>
         </h1>
         <p data-hero="sub" className="mt-6 max-w-2xl text-base leading-[1.65] text-mist sm:text-lg">
-          YolZeka, bir akşam köprü trafiğinde geçen 52 dakikanın ardından doğdu. Sorumuz basitti:
+          HTG, bir akşam köprü trafiğinde geçen 52 dakikanın ardından doğdu. Sorumuz basitti:
           &ldquo;Yarım saat bekleseydim ne olurdu?&rdquo; Cevap: 19 dakika. O günden beri bu soruyu
           herkes için cevaplıyoruz.
         </p>

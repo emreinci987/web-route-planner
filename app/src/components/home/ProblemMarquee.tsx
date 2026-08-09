@@ -69,14 +69,14 @@ export default function ProblemMarquee() {
         {/* Sol sticky metin */}
         <div data-pm="text" className="md:sticky md:top-28 md:self-start">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-cyan">
-            Neden YolZeka?
+            Neden HTG?
           </p>
           <h2 className="mt-3 font-display text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-paper md:text-[44px]">
             Trafiğe <span className="text-gradient">tahminle</span> karşılık ver.
           </h2>
           <p className="mt-4 max-w-md text-base leading-[1.65] text-mist md:text-lg">
             Klasik navigasyon sana <em className="not-italic text-paper">şu anı</em> söyler.
-            YolZeka, Google Routes API verisini zaman serisi modeliyle harmanlayıp{' '}
+            HTG, Google Routes API verisini zaman serisi modeliyle harmanlayıp{' '}
             <em className="not-italic text-paper">bir sonraki iki saati</em> tahmin eder.
           </p>
         </div>

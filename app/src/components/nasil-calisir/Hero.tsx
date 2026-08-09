@@ -50,7 +50,11 @@ export default function Hero() {
         gsap.fromTo(posterRef.current, { scale: 1.06 }, { scale: 1, duration: 6, ease: 'none' })
       }
 
-      return () => splits.forEach((s) => s.revert())
+      return () => {
+        splits.forEach((s) => s.revert())
+        // React Strict Mode / HMR güvenliği: inline style kalıntılarını temizle
+        gsap.set('[data-nc]', { clearProps: 'all' })
+      }
     },
     { scope: root, dependencies: [reduced] },
   )
@@ -91,12 +95,12 @@ export default function Hero() {
       </p>
       <h1
         data-nc="h1"
-        className="mt-4 max-w-4xl font-display text-4xl font-bold leading-[1.05] tracking-[-0.03em] text-paper md:text-6xl"
+        className="mt-4 max-w-5xl text-balance font-display text-4xl font-bold leading-[1.05] tracking-[-0.03em] text-paper md:text-6xl"
       >
         Harita gösterir, model <span className="text-gradient">geleceği</span> görür.
       </h1>
       <p data-nc="sub" className="mt-6 max-w-2xl text-base leading-relaxed text-mist md:text-lg">
-        YolZeka üç katmanın birleşimi: WebGL ile akıcı bir vektör harita, Google Routes API ile
+        HTG üç katmanın birleşimi: WebGL ile akıcı bir vektör harita, Google Routes API ile
         hassas rota hesabı ve önümüzdeki iki saatin trafiğini tahmin eden bir zaman serisi modeli.
       </p>
 

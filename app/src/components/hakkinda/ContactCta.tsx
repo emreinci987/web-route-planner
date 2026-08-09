@@ -48,16 +48,16 @@ export default function ContactCta() {
           />
 
           <div className="relative">
-            <h2 className="font-display text-2xl font-semibold leading-[1.25] tracking-[-0.01em] text-paper sm:text-4xl">
+            <h2 className="text-balance font-display text-2xl font-semibold leading-[1.25] tracking-[-0.01em] text-paper sm:text-4xl">
               Birlikte çalışalım
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-base leading-[1.65] text-mist">
               Filo çözümü, API erişimi veya geri bildirim için:{' '}
               <a
-                href="mailto:merhaba@yolzeka.app"
+                href="mailto:merhaba@htg.app"
                 className="tabular whitespace-nowrap font-mono font-semibold text-cyan underline decoration-cyan/40 underline-offset-4 transition-colors hover:decoration-cyan"
               >
-                merhaba@yolzeka.app
+                merhaba@htg.app
               </a>
             </p>
 

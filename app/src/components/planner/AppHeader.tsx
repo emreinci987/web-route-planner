@@ -63,10 +63,10 @@ export default function AppHeader({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
       >
-        <Link to="/" className="flex items-center gap-2" aria-label="YolZeka ana sayfa">
+        <Link to="/" className="flex items-center gap-2" aria-label="HTG ana sayfa">
           <img src="/logo.svg" alt="" width={26} height={26} className="rounded-md" />
           <span className="font-display text-[17px] font-bold tracking-tight text-paper">
-            Yol<span className="text-cyan">Zeka</span>
+            HTG
           </span>
         </Link>
       </motion.div>

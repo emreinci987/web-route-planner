@@ -22,7 +22,7 @@ const TESTIMONIALS = [
     role: 'Lojistik Operasyon Müdürü',
     route: 'Depo→Müşteri',
     quote:
-      'Saha ekibine çıkış saatlerini YolZeka önerisiyle veriyoruz. Gecikme oranımız gözle görülür düştü.',
+      'Saha ekibine çıkış saatlerini HTG önerisiyle veriyoruz. Gecikme oranımız gözle görülür düştü.',
   },
   {
     avatar: '/avatar-3.png',

@@ -178,7 +178,7 @@ export default function Hero() {
         {/* H1 */}
         <h1
           data-hero="h1"
-          className="mt-6 max-w-3xl font-display text-4xl font-bold leading-[1.05] tracking-[-0.03em] text-paper md:text-6xl"
+          className="mt-6 max-w-3xl text-balance font-display text-4xl font-bold leading-[1.05] tracking-[-0.03em] text-paper md:text-6xl"
         >
           Yola <span className="text-gradient">ne zaman</span> çıkacağını trafik değil,{' '}
           <span className="text-gradient">sen</span> belirle.

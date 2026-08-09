@@ -5,7 +5,7 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // YolZeka design tokens (design.md §2)
+        // HTG design tokens (design.md §2)
         ink: {
           950: '#070B14',
           900: '#0B1220',

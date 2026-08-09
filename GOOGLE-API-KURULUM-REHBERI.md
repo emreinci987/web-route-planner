@@ -1,6 +1,6 @@
 # Google Maps Platform — API Kurulum Rehberi
 
-YolZeka'nın gerçek rota/trafik verisiyle çalışması için gereken Google API'leri ve adım adım edinme kılavuzu. (Bu rehberin arayüzdeki karşılığı uygulamada `/sss` sayfasında da mevcuttur.)
+HTG'nın gerçek rota/trafik verisiyle çalışması için gereken Google API'leri ve adım adım edinme kılavuzu. (Bu rehberin arayüzdeki karşılığı uygulamada `/sss` sayfasında da mevcuttur.)
 
 ---
 
@@ -22,7 +22,7 @@ YolZeka'nın gerçek rota/trafik verisiyle çalışması için gereken Google AP
 
 ### Adım 1 — Google Cloud projesi oluştur
 1. https://console.cloud.google.com adresine Google hesabınla giriş yap.
-2. Üstteki proje seçiciden **"New Project"** → isim ver (örn. `yolzeka`) → **Create**.
+2. Üstteki proje seçiciden **"New Project"** → isim ver (örn. `htg`) → **Create**.
 
 ### Adım 2 — Faturalandırma hesabı bağla
 1. Sol menü → **Billing** → **Link a billing account**.
