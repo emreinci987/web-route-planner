@@ -1,15 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import {
+  GOOGLE_SAMPLE_INTERVAL_MIN,
+  calibrateForecastWithAnchors,
+  combineDateAndTime,
+  dateToDateInput,
   dateToTimeInput,
+  formatPlannedDayLabel,
   estimateConfidence,
   findBestDeparture,
   findBestDepartureAround,
   forecastDurations,
   forecastDurationsAround,
   isStableForecast,
+  sampleOffsetsMin,
   timeInputToDate,
   trafficProfile,
   trafficTrendAt,
+  upcomingDays,
+  weekdayShortTr,
 } from '@/lib/predict/trafficModel'
 import type { DepartureForecast } from '@/lib/types'
 
@@ -332,6 +340,13 @@ describe('forecastDurationsAround', () => {
     expect(new Date(series[12]!.time).getHours()).toBe(9)
   })
 
+  it('25 nokta üretir (±3 sa, 15 dk adım)', () => {
+    const series = forecastDurationsAround(20 * 60, 0, night, new Date(2025, 5, 18, 5, 30), 360, 15)
+    expect(series).toHaveLength(25)
+    expect(new Date(series[0]!.time).getHours()).toBe(5)
+    expect(new Date(series[24]!.time).getHours()).toBe(11)
+  })
+
   it('pikte ölçülen rotada ölçülen duyarlılık baskın gelir', () => {
     // sabah pikte ölçüm: base 40 dk, gecikme 20 dk → K ölçülen yüksek
     const rushHour = weekdayAt(8, 0)
@@ -381,5 +396,76 @@ describe('timeInputToDate / dateToTimeInput', () => {
 
   it('dateToTimeInput sıfır dolgulu HH:mm üretir', () => {
     expect(dateToTimeInput(weekdayAt(8, 5))).toBe('08:05')
+  })
+})
+
+describe('combineDateAndTime / dateToDateInput', () => {
+  it('seçilen takvim günü ve saati birleştirir (hafta sonuna kaymaz)', () => {
+    const d = combineDateAndTime('2025-06-21', '10:00')! // Cumartesi
+    expect(d.getDay()).toBe(6)
+    expect(d.getHours()).toBe(10)
+    expect(dateToDateInput(d)).toBe('2025-06-21')
+  })
+
+  it('geçersiz tarih veya saat null döner', () => {
+    expect(combineDateAndTime('2025-13-01', '10:00')).toBeNull()
+    expect(combineDateAndTime('2025-06-21', '25:00')).toBeNull()
+    expect(combineDateAndTime('', '10:00')).toBeNull()
+  })
+})
+
+describe('formatPlannedDayLabel / upcomingDays', () => {
+  const wednesday = new Date(2025, 5, 18, 7, 45)
+
+  it('bugün ve yarın etiketlerini haftanın günüyle verir', () => {
+    expect(formatPlannedDayLabel(wednesday, wednesday)).toBe('bugün · Çarşamba')
+    expect(formatPlannedDayLabel(new Date(2025, 5, 19, 8, 0), wednesday)).toBe('yarın · Perşembe')
+    expect(formatPlannedDayLabel(wednesday, new Date(2025, 7, 19))).toBe('Çarşamba')
+  })
+
+  it('önümüzdeki 7 günü bugünden başlatır', () => {
+    const days = upcomingDays(wednesday, 7)
+    expect(days).toHaveLength(7)
+    expect(dateToDateInput(days[0]!)).toBe('2025-06-18')
+    expect(dateToDateInput(days[6]!)).toBe('2025-06-24')
+    expect(weekdayShortTr(days[0]!)).toBe('Çar')
+  })
+})
+
+describe('sampleOffsetsMin', () => {
+  it('2 saatlik ufukta 30 dk aralıkla 5 örnek üretir', () => {
+    expect(GOOGLE_SAMPLE_INTERVAL_MIN).toBe(30)
+    expect(sampleOffsetsMin(120)).toEqual([0, 30, 60, 90, 120])
+  })
+
+  it('ufuk 30 dk katı değilse yalnızca ızgara noktalarını tutar', () => {
+    expect(sampleOffsetsMin(125, 30)).toEqual([0, 30, 60, 90, 120])
+  })
+})
+
+describe('calibrateForecastWithAnchors', () => {
+  const t0 = Date.parse('2025-06-17T18:00:00.000Z')
+
+  it('çapa noktalarında Google süresini kullanır, yerel tümseği korur', () => {
+    const local: DepartureForecast[] = [
+      f('2025-06-17T18:00:00.000Z', 100),
+      f('2025-06-17T18:15:00.000Z', 200),
+      f('2025-06-17T18:30:00.000Z', 100),
+    ]
+    const out = calibrateForecastWithAnchors(local, [
+      { timeMs: t0, durationSec: 1000 },
+      { timeMs: t0 + 30 * 60_000, durationSec: 1000 },
+    ])
+    expect(out).toHaveLength(3)
+    expect(out[0]!.predictedDurationSec).toBe(1000)
+    expect(out[2]!.predictedDurationSec).toBe(1000)
+    // yerel 200 tümseği 10× ölçeklenir; düz Google interpolasyonu 1000 olurdu
+    expect(out[1]!.predictedDurationSec).toBe(2000)
+    expect(out[0]!.time).toBe(local[0]!.time)
+  })
+
+  it('çapa yoksa yerel seriyi değiştirmez', () => {
+    const local = [f('2025-06-17T18:00:00.000Z', 1800)]
+    expect(calibrateForecastWithAnchors(local, [])).toEqual(local)
   })
 })

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { motion } from 'framer-motion'
 import { Car, Footprints, History, Settings } from 'lucide-react'
+import ApiUsageBadge from './ApiUsageBadge'
 import { getRecentRoutes, type RecentRoute } from '@/lib/recentSearches'
 import type { AvoidOptions, Place, TravelMode } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -92,6 +93,7 @@ export default function AppHeader({
         transition={{ duration: 0.4, delay: 0.1 }}
         className="flex items-center gap-2"
       >
+        <ApiUsageBadge />
         {/* ulaşım modu segmented control */}
         <div className="flex rounded-xl border border-ink-700 bg-ink-800 p-1" role="tablist" aria-label="Ulaşım modu">
           {MODES.map(({ key, label, icon: Icon }) => {

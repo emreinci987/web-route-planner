@@ -19,8 +19,9 @@ gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP)
 const PARAMS: { name: string; value: string; desc: string }[] = [
   { name: 'origin / destination', value: 'latLng', desc: 'Başlangıç ve varış koordinatları — Places Autocomplete çözer.' },
   { name: 'travelMode', value: 'DRIVE', desc: 'Araç modu; trafik-dahil süre hesabı bu modda aktif.' },
-  { name: 'departureTime', value: 'ISO 8601', desc: 'Senaryo çıkış saati. Gelecek saat verilirse trafik tahmini dahil edilir.' },
+  { name: 'departureTime', value: 'RFC 3339', desc: 'Takvim günü + saat. Haftanın günü ve mevsim, Google’ın geçmiş trafik modeline girer.' },
   { name: 'routingPreference', value: 'TRAFFIC_AWARE_OPTIMAL', desc: 'Süreyi canlı + geçmiş trafik verisiyle optimize eder.' },
+  { name: 'trafficModel', value: 'BEST_GUESS', desc: 'DRIVE için dengeli tahmin; PESSIMISTIC / OPTIMISTIC de mümkün.' },
   { name: 'computeAlternativeRoutes', value: 'true', desc: 'Aynı istekte 2. ve 3. rota alternatiflerini döndürür.' },
   { name: 'routeModifiers', value: 'avoidTolls / avoidHighways', desc: 'Ücretli yol ve otoyol kaçınma tercihleri.' },
 ]
@@ -42,6 +43,7 @@ const CODE_LINES: Token[][] = [
   [{ t: '  ' }, { t: '"destination"', c: 'kw' }, { t: ': { ' }, { t: '"location"', c: 'kw' }, { t: ': { ' }, { t: '"latLng"', c: 'kw' }, { t: ': { ' }, { t: '"latitude"', c: 'kw' }, { t: ': ' }, { t: '41.1123', c: 'num' }, { t: ', ' }, { t: '"longitude"', c: 'kw' }, { t: ': ' }, { t: '29.0212', c: 'num' }, { t: ' } } },' }],
   [{ t: '  ' }, { t: '"travelMode"', c: 'kw' }, { t: ': ' }, { t: '"DRIVE"', c: 'str' }, { t: ',' }],
   [{ t: '  ' }, { t: '"routingPreference"', c: 'kw' }, { t: ': ' }, { t: '"TRAFFIC_AWARE_OPTIMAL"', c: 'str' }, { t: ',' }],
+  [{ t: '  ' }, { t: '"trafficModel"', c: 'kw' }, { t: ': ' }, { t: '"BEST_GUESS"', c: 'str' }, { t: ',' }],
   [{ t: '  ' }, { t: '"departureTime"', c: 'kw' }, { t: ': ' }, { t: '"2025-06-15T17:30:00+03:00"', c: 'str' }, { t: ',' }],
   [{ t: '  ' }, { t: '"computeAlternativeRoutes"', c: 'kw' }, { t: ': ' }, { t: 'true', c: 'num' }, { t: ',' }],
   [{ t: '  ' }, { t: '"routeModifiers"', c: 'kw' }, { t: ': { ' }, { t: '"avoidTolls"', c: 'kw' }, { t: ': ' }, { t: 'false', c: 'num' }, { t: ', ' }, { t: '"avoidHighways"', c: 'kw' }, { t: ': ' }, { t: 'false', c: 'num' }, { t: ' },' }],
@@ -146,8 +148,8 @@ export default function RoutesApiLayer() {
             <code className="rounded bg-ink-800 px-1.5 py-0.5 font-mono text-sm text-cyan">
               departureTime
             </code>{' '}
-            parametresiyle gelecek saatlere ait trafik-dahil süreler döndürür. Biz aynı rota için
-            birden çok çıkış saati senaryosu hesaplayıp modele besleriz.
+            parametresiyle seçilen takvim günü ve saatteki trafik-dahil süreler döndürür. Haftanın
+            günü ve mevsim ayrı bir endpoint değil — Google geçmiş modelini bu datetime’dan okur.
           </p>
 
           <div data-routes="table" className="mt-7 overflow-hidden rounded-2xl border border-ink-700 bg-ink-900">

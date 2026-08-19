@@ -1,17 +1,24 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Clock, HelpCircle, Sparkles, Undo2 } from 'lucide-react'
+import { CalendarDays, Clock, HelpCircle, Sparkles, Undo2 } from 'lucide-react'
 import ComparePill from './ComparePill'
 import DepartureChart from './DepartureChart'
 import TimeWindowChart from './TimeWindowChart'
 import { formatClock, formatDuration } from '@/lib/format'
 import {
+  addCalendarDays,
+  combineDateAndTime,
+  dateToDateInput,
   dateToTimeInput,
   estimateConfidence,
   findBestDeparture,
   findBestDepartureAround,
+  formatPlannedDayLabel,
   isStableForecast,
+  PLAN_HORIZON_DAYS,
   timeInputToDate,
+  upcomingDays,
+  weekdayShortTr,
 } from '@/lib/predict/trafficModel'
 import type { DepartureForecast } from '@/lib/types'
 
@@ -19,14 +26,14 @@ export interface DeparturePanelProps {
   forecasts: DepartureForecast[]
   stepMin: number
   horizonMin: number
-  /** Kullanıcının planladığı çıkış saati (null → şimdi modu) */
+  /** Kullanıcının planladığı çıkış anı (null → şimdi modu) */
   plannedDeparture: Date | null
   onPlannedDepartureChange: (date: Date | null) => void
 }
 
 /**
- * Çıkış Zamanı Optimizasyonu paneli — saat inputu + öneri rozeti +
- * (şimdi modunda ComparePill + slider grafik / planlı modda ±1,5 sa pencere grafiği).
+ * Çıkış Zamanı Optimizasyonu paneli — tarih + saat + gün çipleri + öneri rozeti +
+ * (şimdi modunda ComparePill + slider grafik / planlı modda ±3 sa pencere grafiği).
  */
 export default function DeparturePanel({
   forecasts,
@@ -38,7 +45,17 @@ export default function DeparturePanel({
   const [offsetMin, setOffsetMin] = useState(0)
   const [showConfTip, setShowConfTip] = useState(false)
   const [prevForecasts, setPrevForecasts] = useState(forecasts)
-  const [timeInput, setTimeInput] = useState(() => dateToTimeInput(new Date()))
+  const timeInputId = useId()
+  const dateInputId = useId()
+  const seed = plannedDeparture ?? new Date()
+  const [dateInput, setDateInput] = useState(() => dateToDateInput(seed))
+  const [timeInput, setTimeInput] = useState(() => dateToTimeInput(seed))
+
+  useEffect(() => {
+    if (!plannedDeparture) return
+    setDateInput(dateToDateInput(plannedDeparture))
+    setTimeInput(dateToTimeInput(plannedDeparture))
+  }, [plannedDeparture])
 
   const rec = useMemo(() => {
     if (forecasts.length === 0 || plannedDeparture) return null
@@ -49,7 +66,7 @@ export default function DeparturePanel({
     }
   }, [forecasts, plannedDeparture])
 
-  // planlı mod: ±90 dk pencerede anchor-bazlı en iyi kalkış
+  // planlı mod: ±3 sa pencerede anchor-bazlı en iyi kalkış
   const recAround = useMemo(() => {
     if (!plannedDeparture || forecasts.length === 0) return null
     try {
@@ -62,18 +79,47 @@ export default function DeparturePanel({
   const stable = useMemo(() => isStableForecast(forecasts), [forecasts])
   const confidence = useMemo(() => estimateConfidence(forecasts), [forecasts])
 
-  const isTomorrow = plannedDeparture
-    ? plannedDeparture.getDate() !== new Date().getDate()
-    : false
+  const now = new Date()
+  const minDate = dateToDateInput(now)
+  const maxDate = dateToDateInput(addCalendarDays(now, PLAN_HORIZON_DAYS))
+  const dayChips = upcomingDays(now, 7)
+  const draftDate = combineDateAndTime(dateInput, timeInput)
+  const dayLabel = draftDate
+    ? formatPlannedDayLabel(draftDate, now)
+    : plannedDeparture
+      ? formatPlannedDayLabel(plannedDeparture, now)
+      : null
 
   const handleTimeChange = (value: string) => {
     setTimeInput(value)
-    const date = timeInputToDate(value)
-    if (date) onPlannedDepartureChange(date)
+  }
+
+  const handleDateChange = (value: string) => {
+    if (value < minDate || value > maxDate) return
+    setDateInput(value)
+  }
+
+  const handleDayChip = (day: Date) => {
+    setDateInput(dateToDateInput(day))
+  }
+
+  const applyPlannedDeparture = () => {
+    const today = dateToDateInput(new Date())
+    const date =
+      dateInput === today ? timeInputToDate(timeInput) : combineDateAndTime(dateInput, timeInput)
+    if (!date) return
+    const ymd = dateToDateInput(date)
+    if (ymd < minDate || ymd > maxDate) return
+    setDateInput(ymd)
+    setTimeInput(dateToTimeInput(date))
+    if (plannedDeparture && Math.abs(plannedDeparture.getTime() - date.getTime()) < 30_000) return
+    onPlannedDepartureChange(date)
   }
 
   const resetToNow = () => {
-    setTimeInput(dateToTimeInput(new Date()))
+    const n = new Date()
+    setDateInput(dateToDateInput(n))
+    setTimeInput(dateToTimeInput(n))
     onPlannedDepartureChange(null)
   }
 
@@ -133,37 +179,84 @@ export default function DeparturePanel({
         {announce}
       </div>
 
-      {/* planlanan çıkış saati inputu */}
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <label
-          htmlFor="planned-departure-time"
-          className="flex items-center gap-1.5 text-[13px] font-medium text-mist"
-        >
-          <Clock className="h-4 w-4 text-violet" />
-          Planladığın çıkış saati:
-        </label>
-        <input
-          id="planned-departure-time"
-          type="time"
-          value={timeInput}
-          onChange={(e) => handleTimeChange(e.target.value)}
-          className="rounded-lg border border-ink-700 bg-ink-900 px-2.5 py-1.5 font-mono text-[13px] text-paper outline-none transition-colors focus:border-violet [color-scheme:dark]"
-        />
-        {isTomorrow && (
-          <span className="rounded-full border border-violet/40 bg-violet/10 px-2 py-0.5 text-[11px] font-medium text-violet">
-            yarın
+      {/* planlanan çıkış tarihi + saati */}
+      <div className="mb-4 space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="flex items-center gap-1.5 text-[13px] font-medium text-mist">
+            <Clock className="h-4 w-4 text-violet" />
+            Planladığın çıkış:
           </span>
-        )}
-        {plannedDeparture && (
+          <label htmlFor={dateInputId} className="sr-only">
+            Çıkış tarihi
+          </label>
+          <input
+            id={dateInputId}
+            type="date"
+            aria-label="Çıkış tarihi"
+            min={minDate}
+            max={maxDate}
+            value={dateInput}
+            onChange={(e) => handleDateChange(e.target.value)}
+            className="rounded-lg border border-ink-700 bg-ink-900 px-2.5 py-1.5 font-mono text-[13px] text-paper outline-none transition-colors focus:border-violet [color-scheme:dark]"
+          />
+          <label htmlFor={timeInputId} className="sr-only">
+            Planladığın çıkış saati
+          </label>
+          <input
+            id={timeInputId}
+            type="time"
+            aria-label="Planladığın çıkış saati"
+            value={timeInput}
+            onChange={(e) => handleTimeChange(e.target.value)}
+            className="rounded-lg border border-ink-700 bg-ink-900 px-2.5 py-1.5 font-mono text-[13px] text-paper outline-none transition-colors focus:border-violet [color-scheme:dark]"
+          />
           <button
             type="button"
-            onClick={resetToNow}
-            className="flex items-center gap-1 rounded-full border border-ink-700 bg-ink-900 px-2.5 py-1 text-[11px] font-medium text-faint transition-colors hover:border-cyan/40 hover:text-cyan"
+            onClick={applyPlannedDeparture}
+            aria-label="Planlanan çıkışı uygula"
+            className="rounded-lg bg-cta px-3 py-1.5 text-[12px] font-semibold text-ink-950 transition-colors hover:brightness-110"
           >
-            <Undo2 className="h-3 w-3" />
-            Şimdi moduna dön
+            Uygula
           </button>
-        )}
+          {dayLabel && (
+            <span className="rounded-full border border-violet/40 bg-violet/10 px-2 py-0.5 text-[11px] font-medium text-violet">
+              {dayLabel}
+            </span>
+          )}
+          {plannedDeparture && (
+            <button
+              type="button"
+              onClick={resetToNow}
+              className="flex items-center gap-1 rounded-full border border-ink-700 bg-ink-900 px-2.5 py-1 text-[11px] font-medium text-faint transition-colors hover:border-cyan/40 hover:text-cyan"
+            >
+              <Undo2 className="h-3 w-3" />
+              Şimdi moduna dön
+            </button>
+          )}
+        </div>
+        <div role="group" aria-label="Çıkış günü" className="flex flex-wrap items-center gap-1.5">
+          <CalendarDays className="h-3.5 w-3.5 text-faint" aria-hidden />
+          {dayChips.map((day) => {
+            const value = dateToDateInput(day)
+            const selected = value === dateInput
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={selected}
+                aria-label={`${weekdayShortTr(day)} ${day.getDate()}`}
+                onClick={() => handleDayChip(day)}
+                className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  selected
+                    ? 'border-cyan/60 bg-cyan/10 text-cyan'
+                    : 'border-ink-700 bg-ink-900 text-mist hover:text-paper'
+                }`}
+              >
+                {weekdayShortTr(day)} {day.getDate()}
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       {/* şimdi modu — öneri rozeti + ComparePill + slider grafik */}
@@ -220,7 +313,7 @@ export default function DeparturePanel({
         </>
       )}
 
-      {/* planlı mod — anchor rozeti + ±1,5 sa / 15 dk pencere grafiği */}
+      {/* planlı mod — anchor rozeti + ±3 sa / 15 dk pencere grafiği */}
       {recAround && plannedDeparture && (
         <>
           {aroundSavingMin > 0 ? (
@@ -250,7 +343,7 @@ export default function DeparturePanel({
                   Planladığın saat en hızlı noktada
                 </p>
                 <p className="mt-0.5 text-[13px] text-mist">
-                  {formatClock(recAround.anchorPoint.time)} çıkışı ±1,5 saatlik pencerenin en
+                  {formatClock(recAround.anchorPoint.time)} çıkışı ±3 saatlik pencerenin en
                   düşük süresi — {formatDuration(recAround.anchorPoint.predictedDurationSec)}
                 </p>
               </div>
@@ -289,8 +382,8 @@ export default function DeparturePanel({
           </button>
           {showConfTip && (
             <span className="absolute bottom-full left-1/2 z-20 mb-2 w-56 -translate-x-1/2 rounded-lg border border-ink-700 bg-ink-950 p-2.5 text-[11px] leading-relaxed text-mist shadow-xl">
-              Geçmiş trafik örüntüleri ve canlı Google Routes verisiyle hesaplanan zaman serisi
-              modeli. ±3 dk hata payı.
+              Seçilen gün ve saatte Google Routes geçmiş + canlı trafiği kullanır (hafta içi/sonu
+              ve mevsim bu takvimden gelir). Yerel model pikleri ekler. ±3 dk hata payı.
             </span>
           )}
         </span>

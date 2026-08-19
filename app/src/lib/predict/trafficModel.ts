@@ -82,6 +82,78 @@ export function forecastDurations(
   }))
 }
 
+/** Google duration samples: 30 dk ızgara (2 saatte 5 çapa, ilk ölçüm yeniden kullanılır). */
+export const GOOGLE_SAMPLE_INTERVAL_MIN = 30
+
+/** 0..horizonMin arasında intervalMin adımlı ofsetler (uç hizasızsa eklenmez). */
+export function sampleOffsetsMin(horizonMin: number, intervalMin = GOOGLE_SAMPLE_INTERVAL_MIN): number[] {
+  const horizon = Math.max(0, horizonMin)
+  const interval = Math.max(1, intervalMin)
+  const out: number[] = []
+  for (let t = 0; t <= horizon; t += interval) out.push(t)
+  return out
+}
+
+export interface DurationAnchor {
+  timeMs: number
+  durationSec: number
+}
+
+function localDurationAt(forecasts: DepartureForecast[], timeMs: number): number {
+  if (forecasts.length === 0) return 0
+  let best = forecasts[0]!
+  let bestDist = Math.abs(new Date(best.time).getTime() - timeMs)
+  for (const f of forecasts) {
+    const d = Math.abs(new Date(f.time).getTime() - timeMs)
+    if (d < bestDist) {
+      best = f
+      bestDist = d
+    }
+  }
+  return best.predictedDurationSec
+}
+
+/**
+ * Yerel 5/15 dk eğriyi Google süre çapa noktalarına oturtur.
+ * Çapalar arasında yerel şekil (tümsek/çukur) korunur; uçlarda Google süresi kullanılır.
+ */
+export function calibrateForecastWithAnchors(
+  forecasts: DepartureForecast[],
+  anchors: DurationAnchor[],
+): DepartureForecast[] {
+  if (forecasts.length === 0 || anchors.length === 0) return forecasts
+  const sorted = [...anchors].sort((a, b) => a.timeMs - b.timeMs)
+
+  return forecasts.map((f) => {
+    const t = new Date(f.time).getTime()
+    let i = 0
+    while (i < sorted.length && sorted[i]!.timeMs < t) i++
+    const next = sorted[i]
+    const prev = i > 0 ? sorted[i - 1] : undefined
+
+    let googleLerp: number
+    let localLerp: number
+    if (prev && next && prev.timeMs !== next.timeMs) {
+      const u = (t - prev.timeMs) / (next.timeMs - prev.timeMs)
+      googleLerp = prev.durationSec + u * (next.durationSec - prev.durationSec)
+      localLerp =
+        localDurationAt(forecasts, prev.timeMs) +
+        u * (localDurationAt(forecasts, next.timeMs) - localDurationAt(forecasts, prev.timeMs))
+    } else if (next && (!prev || Math.abs(next.timeMs - t) <= Math.abs(prev.timeMs - t))) {
+      googleLerp = next.durationSec
+      localLerp = localDurationAt(forecasts, next.timeMs)
+    } else if (prev) {
+      googleLerp = prev.durationSec
+      localLerp = localDurationAt(forecasts, prev.timeMs)
+    } else {
+      return f
+    }
+
+    const scale = localLerp > 0 ? googleLerp / localLerp : 1
+    return { ...f, predictedDurationSec: Math.round(f.predictedDurationSec * scale) }
+  })
+}
+
 /**
  * Rotanın ölçülen trafik duyarlılığı şehir ortalamasının altındaysa kullanılan
  * taban katsayı — gece ölçümü (gecikme≈0) gelecek pikleri görünür kılsın diye.
@@ -90,7 +162,7 @@ export function forecastDurations(
 const CONGESTION_SENSITIVITY_DEFAULT = 0.8
 
 /**
- * Planlanan bir an etrafındaki pencere (örn. ±90 dk) için süre serisi.
+ * Planlanan bir an etrafındaki pencere (örn. ±3 sa) için süre serisi.
  *
  * forecastDurations'dan farkı: ölçüm anındaki gecikmeyi ölçeklemek yerine
  * rotanın trafik duyarlılığını (K) kalibre edip her noktada profile uygular:
@@ -194,7 +266,7 @@ export interface BestDepartureAround {
 }
 
 /**
- * Kullanıcının planladığı saat etrafındaki pencerede (örn. ±90 dk) en iyi
+ * Kullanıcının planladığı saat etrafındaki pencerede (örn. ±3 sa) en iyi
  * kalkışı bulur. Kazanç, serinin ilk elemanına değil planlanan andaki süreye
  * göre hesaplanır. notBefore verilirse (genelde şimdi) geçmişte kalan noktalar
  * aday olamaz — kullanıcıya geçmişe çıkış önerilmez.
@@ -260,6 +332,74 @@ export function dateToTimeInput(date: Date): string {
   const h = String(date.getHours()).padStart(2, '0')
   const m = String(date.getMinutes()).padStart(2, '0')
   return `${h}:${m}`
+}
+
+/** Routes API gelecek ufku; tarih seçicide max (gelecek Ocak vb. seçilebilsin). */
+export const PLAN_HORIZON_DAYS = 365
+
+export const WEEKDAY_SHORT_TR = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'] as const
+export const WEEKDAY_LONG_TR = [
+  'Pazar',
+  'Pazartesi',
+  'Salı',
+  'Çarşamba',
+  'Perşembe',
+  'Cuma',
+  'Cumartesi',
+] as const
+
+export function dateToDateInput(date: Date): string {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+export function startOfLocalDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate())
+}
+
+export function addCalendarDays(date: Date, days: number): Date {
+  const n = new Date(date)
+  n.setDate(n.getDate() + days)
+  return n
+}
+
+/** Takvim günü + HH:mm → yerel Date. Geçersizse null. */
+export function combineDateAndTime(dateStr: string, timeStr: string): Date | null {
+  const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim())
+  const tm = /^(\d{1,2}):(\d{2})$/.exec(timeStr.trim())
+  if (!dm || !tm) return null
+  const y = Number(dm[1])
+  const mo = Number(dm[2])
+  const d = Number(dm[3])
+  const h = Number(tm[1])
+  const min = Number(tm[2])
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || min > 59) return null
+  const candidate = new Date(y, mo - 1, d, h, min, 0, 0)
+  if (candidate.getFullYear() !== y || candidate.getMonth() !== mo - 1 || candidate.getDate() !== d) {
+    return null
+  }
+  return candidate
+}
+
+export function upcomingDays(now = new Date(), count = 7): Date[] {
+  const start = startOfLocalDay(now)
+  return Array.from({ length: count }, (_, i) => addCalendarDays(start, i))
+}
+
+export function weekdayShortTr(date: Date): string {
+  return WEEKDAY_SHORT_TR[date.getDay()]!
+}
+
+export function formatPlannedDayLabel(date: Date, now = new Date()): string {
+  const diff = Math.round(
+    (startOfLocalDay(date).getTime() - startOfLocalDay(now).getTime()) / 86_400_000,
+  )
+  const weekday = WEEKDAY_LONG_TR[date.getDay()]!
+  if (diff === 0) return `bugün · ${weekday}`
+  if (diff === 1) return `yarın · ${weekday}`
+  return weekday
 }
 
 /**

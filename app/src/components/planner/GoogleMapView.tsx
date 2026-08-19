@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   APIProvider,
   AdvancedMarker,
+  ColorScheme,
   Map as GoogleMap,
   useMap,
 } from '@vis.gl/react-google-maps'
@@ -13,20 +14,6 @@ import type { LatLng } from '@/lib/types'
 import { routeColor } from './RouteCard'
 import type { MockMapProps } from './MockMap'
 
-/** Map ID yoksa klasik koyu stil (design.md §9 renkleri) */
-const DARK_STYLES: google.maps.MapTypeStyle[] = [
-  { elementType: 'geometry', stylers: [{ color: '#0B1220' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#9AA8C0' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#0B1220' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#070B14' }] },
-  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#0D1B2A' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#1B2740' }] },
-  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#111A2E' }] },
-  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#243356' }] },
-  { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#111A2E' }] },
-  { featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] },
-]
-
 /** Rota polyline'ları — imperative (google.maps.Polyline) */
 function RoutePolylines({
   routes,
@@ -34,9 +21,11 @@ function RoutePolylines({
   hoveredRouteId,
   onSelectRoute,
   onHoverRoute,
+  pickTarget,
+  onMapPick,
 }: Pick<
   MockMapProps,
-  'routes' | 'selectedRouteId' | 'hoveredRouteId' | 'onSelectRoute' | 'onHoverRoute'
+  'routes' | 'selectedRouteId' | 'hoveredRouteId' | 'onSelectRoute' | 'onHoverRoute' | 'pickTarget' | 'onMapPick'
 >) {
   const map = useMap()
   const polylinesRef = useRef<google.maps.Polyline[]>([])
@@ -72,14 +61,20 @@ function RoutePolylines({
         strokeWeight: isSelected || isHovered ? 7 : 4,
         zIndex: isSelected ? 3 : 2,
       })
-      line.addListener('click', () => onSelectRoute(route.id))
+      line.addListener('click', (e: google.maps.MapMouseEvent) => {
+        if (pickTarget && onMapPick && e.latLng) {
+          onMapPick({ lat: e.latLng.lat(), lng: e.latLng.lng() })
+          return
+        }
+        onSelectRoute(route.id)
+      })
       line.addListener('mouseover', () => onHoverRoute(route.id))
       line.addListener('mouseout', () => onHoverRoute(null))
       created.push(line)
     })
     polylinesRef.current = created
     return () => created.forEach((p) => p.setMap(null))
-  }, [map, routes, selectedRouteId, hoveredRouteId, onSelectRoute, onHoverRoute])
+  }, [map, routes, selectedRouteId, hoveredRouteId, onSelectRoute, onHoverRoute, pickTarget, onMapPick])
 
   return null
 }
@@ -112,12 +107,14 @@ function MapController({
   const lastZoomNonce = useRef(0)
   const lastMapTypeId = useRef<string | null>(null)
 
-  const fitAll = () => {
+  const fitCamera = (includePins: boolean) => {
     if (!map) return
     const pts: LatLng[] = []
     for (const r of routes) pts.push(...decodePolyline(r.polyline))
-    if (origin?.latLng) pts.push(origin.latLng)
-    if (destination?.latLng) pts.push(destination.latLng)
+    if (includePins) {
+      if (origin?.latLng) pts.push(origin.latLng)
+      if (destination?.latLng) pts.push(destination.latLng)
+    }
     if (pts.length === 0) return
     const bounds = new google.maps.LatLngBounds()
     pts.forEach((p) => bounds.extend(p))
@@ -126,9 +123,10 @@ function MapController({
 
   useEffect(() => {
     if (!map) return
-    fitAll()
+    // Pin seçimi routes'u [] yapar; pin'e sığdırma yakın zoom yapmasın.
+    fitCamera(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, routes, origin, destination])
+  }, [map, routes])
 
   useEffect(() => {
     if (!map || !focusPoint || focusPoint.nonce === lastFocusNonce.current) return
@@ -144,7 +142,7 @@ function MapController({
     if (zoomSignal.delta === 0) {
       map.setHeading(0)
       map.setTilt(0)
-      fitAll()
+      fitCamera(true)
     } else {
       map.setZoom((map.getZoom() ?? 11) + zoomSignal.delta)
     }
@@ -251,9 +249,24 @@ function MapController({
   return null
 }
 
+function latLngFromEvent(e: { detail?: { latLng?: LatLng | null }; latLng?: google.maps.LatLng | LatLng | null }): LatLng | null {
+  const d = e.detail?.latLng
+  if (d && typeof d.lat === 'number' && typeof d.lng === 'number') return d
+  const ll = e.latLng
+  if (!ll) return null
+  if (typeof (ll as google.maps.LatLng).lat === 'function') {
+    const g = ll as google.maps.LatLng
+    return { lat: g.lat(), lng: g.lng() }
+  }
+  const lit = ll as LatLng
+  if (typeof lit.lat === 'number') return lit
+  return null
+}
+
 function MapInner(props: MockMapProps) {
   const [activeInfo, setActiveInfo] = useState<'origin' | 'destination' | null>(null)
   const center = useMemo(() => ({ lat: 41.02, lng: 29.0 }), [])
+  const colorScheme = props.colorScheme ?? ColorScheme.DARK
   // Uydu modunda + satellite Map ID varsa ona geç; yoksa vector ID ile kalır
   const activeMapId =
     props.viewMode === '3d-satellite' && GOOGLE_MAPS_SATELLITE_MAP_ID
@@ -262,15 +275,21 @@ function MapInner(props: MockMapProps) {
 
   return (
     <GoogleMap
-      key={activeMapId /* Map ID değişince component'i yeniden mount et */}
+      /* colorScheme yalnızca init'te geçerli — şema veya Map ID değişince yeniden mount */
+      key={`${activeMapId || 'default'}-${colorScheme}`}
       defaultCenter={center}
       defaultZoom={11}
       mapId={activeMapId || undefined}
-      styles={activeMapId ? undefined : DARK_STYLES}
+      colorScheme={colorScheme}
       gestureHandling="greedy"
       disableDefaultUI
       zoomControl={false}
-      className="absolute inset-0"
+      className={props.pickTarget ? 'absolute inset-0 cursor-crosshair' : 'absolute inset-0'}
+      onClick={(e) => {
+        if (!props.pickTarget || !props.onMapPick) return
+        const ll = latLngFromEvent(e)
+        if (ll) props.onMapPick(ll)
+      }}
     >
       <RoutePolylines
         routes={props.routes}
@@ -278,6 +297,8 @@ function MapInner(props: MockMapProps) {
         hoveredRouteId={props.hoveredRouteId}
         onSelectRoute={props.onSelectRoute}
         onHoverRoute={props.onHoverRoute}
+        pickTarget={props.pickTarget}
+        onMapPick={props.onMapPick}
       />
       <MapController
         origin={props.origin}
@@ -291,7 +312,15 @@ function MapInner(props: MockMapProps) {
       />
 
       {props.origin?.latLng && (
-        <AdvancedMarker position={props.origin.latLng} onClick={() => setActiveInfo('origin')}>
+        <AdvancedMarker
+          position={props.origin.latLng}
+          draggable
+          onClick={() => setActiveInfo('origin')}
+          onDragEnd={(e) => {
+            const ll = latLngFromEvent(e)
+            if (ll) props.onMarkerDrag?.('origin', ll)
+          }}
+        >
           <div className="flex flex-col items-center">
             {activeInfo === 'origin' && (
               <div className="mb-2 rounded-lg border border-ink-700 bg-ink-900 px-2.5 py-1.5 text-center shadow-xl">
@@ -304,7 +333,15 @@ function MapInner(props: MockMapProps) {
         </AdvancedMarker>
       )}
       {props.destination?.latLng && (
-        <AdvancedMarker position={props.destination.latLng} onClick={() => setActiveInfo('destination')}>
+        <AdvancedMarker
+          position={props.destination.latLng}
+          draggable
+          onClick={() => setActiveInfo('destination')}
+          onDragEnd={(e) => {
+            const ll = latLngFromEvent(e)
+            if (ll) props.onMarkerDrag?.('destination', ll)
+          }}
+        >
           <div className="flex flex-col items-center">
             {activeInfo === 'destination' && (
               <div className="mb-2 rounded-lg border border-ink-700 bg-ink-900 px-2.5 py-1.5 text-center shadow-xl">

@@ -4,7 +4,7 @@ import { trafficTrendAt } from '@/lib/predict/trafficModel'
 import type { DepartureForecast } from '@/lib/types'
 
 export interface TimeWindowChartProps {
-  /** ±90 dk pencere, 15 dk adım — 13 nokta */
+  /** ±3 sa pencere, 15 dk adım — 25 nokta */
   forecasts: DepartureForecast[]
   /** Kullanıcının planladığı çıkış anı */
   anchor: Date
@@ -75,7 +75,7 @@ function useMeasure<T extends HTMLElement>(): [React.RefObject<T | null>, number
 const MONO = "'JetBrains Mono', monospace"
 
 /**
- * Planlanan çıkış saati etrafındaki ±90 dk pencerede, 15 dk aralıklarla
+ * Planlanan çıkış saati etrafındaki ±3 sa pencerede, 15 dk aralıklarla
  * tahmini yolculuk süresi grafiği. X: kalkış saati (HH:mm), Y: süre (dk).
  * En düşük nokta (en hızlı kalkış) emerald ile vurgulanır.
  */
@@ -116,7 +116,7 @@ export default function TimeWindowChart({ forecasts, anchor, best }: TimeWindowC
     .map((r) => geo.yMin + (geo.yMax - geo.yMin) * r)
     // düz serilerde aynı "N dk" etiketi tekrarlanmasın
     .filter((sec, i, arr) => arr.findIndex((s) => Math.round(s / 60) === Math.round(sec / 60)) === i)
-  const labelEvery = width < 420 ? 2 : 1
+  const labelEvery = width < 520 ? 4 : 2
   const anchorPoint = forecasts[anchorIdx]!
 
   const onSvgMove = (e: React.MouseEvent<SVGSVGElement>) => {

@@ -106,6 +106,8 @@ describe('FEATURE: /planla rota planlayıcı', () => {
       screen.getAllByRole('button', { name: 'Başlangıç ve varışı takas et' }).length,
     ).toBeGreaterThan(0)
     expect(screen.getAllByRole('button', { name: 'Konumumu kullan' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: 'Haritadan başlangıç seç' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: 'Haritadan varış seç' }).length).toBeGreaterThan(0)
   })
 
   it('autocomplete combobox/listbox ARIA yapısı', () => {
@@ -143,6 +145,9 @@ describe('FEATURE: /planla rota planlayıcı', () => {
       screen.getByRole('application', { name: 'Rota haritası (stilize önizleme)' }),
     ).toBeInTheDocument()
     expect(screen.getAllByText(/Önizleme haritası/).length).toBeGreaterThan(0)
+    expect(screen.getByRole('searchbox', { name: 'Haritada konuma git' })).toBeInTheDocument()
+    // Google colorScheme seçici yalnızca API anahtarı varken
+    expect(screen.queryByRole('radiogroup', { name: 'Harita renk teması' })).not.toBeInTheDocument()
   })
 
   it('mobil bottom-sheet: drag handle ve snap kontrolü', () => {

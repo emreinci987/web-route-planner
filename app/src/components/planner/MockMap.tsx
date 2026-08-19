@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { motion } from 'framer-motion'
 import { decodePolyline, boundsOf } from '@/lib/geo'
 import type { LatLng, Place, RouteAlternative } from '@/lib/types'
@@ -11,6 +11,39 @@ const VH = 640
 interface Projected {
   x: number
   y: number
+}
+
+function makeUnprojector(bounds: { minLat: number; maxLat: number; minLng: number; maxLng: number }) {
+  const cosLat = Math.cos((((bounds.minLat + bounds.maxLat) / 2) * Math.PI) / 180)
+  const spanX = Math.max(1e-6, (bounds.maxLng - bounds.minLng) * cosLat)
+  const spanY = Math.max(1e-6, bounds.maxLat - bounds.minLat)
+  const scale = Math.min(VW / spanX, VH / spanY) * 0.82
+  const cx = ((bounds.minLng + bounds.maxLng) / 2) * cosLat
+  const cy = (bounds.minLat + bounds.maxLat) / 2
+  return (p: Projected): LatLng => ({
+    lng: ((p.x - VW / 2) / scale + cx) / cosLat,
+    lat: cy - (p.y - VH / 2) / scale,
+  })
+}
+
+function latLngFromSvgClick(
+  e: MouseEvent<SVGSVGElement>,
+  unproject: (p: Projected) => LatLng,
+  viewBox: string,
+): LatLng {
+  const svg = e.currentTarget
+  const rect = svg.getBoundingClientRect()
+  const parts = viewBox.split(/\s+/).map(Number)
+  const vx = parts[0] ?? 0
+  const vy = parts[1] ?? 0
+  const vw = parts[2] ?? VW
+  const vh = parts[3] ?? VH
+  if (rect.width < 1 || rect.height < 1) {
+    return unproject({ x: vx + vw / 2, y: vy + vh / 2 })
+  }
+  const nx = (e.clientX - rect.left) / rect.width
+  const ny = (e.clientY - rect.top) / rect.height
+  return unproject({ x: vx + nx * vw, y: vy + ny * vh })
 }
 
 function makeProjector(bounds: { minLat: number; maxLat: number; minLng: number; maxLng: number }) {
@@ -29,6 +62,8 @@ function makeProjector(bounds: { minLat: number; maxLat: number; minLng: number;
 const TRAFFIC_COLORS = { free: '#34D399', moderate: '#FBBF24', heavy: '#F87171' } as const
 
 export type ViewMode = '2d' | '3d-vector' | '3d-satellite'
+export type MapColorScheme = 'DARK' | 'LIGHT' | 'FOLLOW_SYSTEM'
+export type MapPickTarget = 'origin' | 'destination'
 
 export interface MockMapProps {
   origin: Place | null
@@ -45,7 +80,12 @@ export interface MockMapProps {
   zoomSignal: { delta: number; nonce: number } | null
   /** 2D düz / 3D vektör (tilt+heading) / 3D uydu (photorealistic) */
   viewMode: ViewMode
+  /** Google Maps JS `colorScheme` — yalnızca GoogleMapView uygular */
+  colorScheme?: MapColorScheme
   loading: boolean
+  pickTarget?: MapPickTarget | null
+  onMapPick?: (latLng: LatLng) => void
+  onMarkerDrag?: (target: MapPickTarget, latLng: LatLng) => void
 }
 
 /**
@@ -65,6 +105,8 @@ export default function MockMap({
   zoomSignal,
   viewMode,
   loading,
+  pickTarget = null,
+  onMapPick,
 }: MockMapProps) {
   const [zoom, setZoom] = useState(1)
   const [centerOverride, setCenterOverride] = useState<LatLng | null>(null)
@@ -80,11 +122,10 @@ export default function MockMap({
   const bounds = useMemo(() => {
     const pts: LatLng[] = []
     for (const path of decoded) pts.push(...path)
-    if (origin?.latLng) pts.push(origin.latLng)
-    if (destination?.latLng) pts.push(destination.latLng)
+    // Pin seçiminde zoom kilitli kalsın diye origin/destination bounds'a girmez;
+    // rota gelince güzergâh sığdırılır.
     const b = boundsOf(pts)
     if (!b) return ISTANBUL
-    // tek nokta durumunda min span ver
     const spanLat = Math.max(0.02, b.maxLat - b.minLat)
     const spanLng = Math.max(0.02, b.maxLng - b.minLng)
     const pad = 0.12
@@ -94,9 +135,10 @@ export default function MockMap({
       minLng: b.minLng - spanLng * pad,
       maxLng: b.minLng + spanLng * (1 + pad),
     }
-  }, [decoded, origin, destination])
+  }, [decoded])
 
   const project = useMemo(() => makeProjector(bounds), [bounds])
+  const unproject = useMemo(() => makeUnprojector(bounds), [bounds])
 
   // zoom / focus sinyalleri
   useEffect(() => {
@@ -119,8 +161,9 @@ export default function MockMap({
     }
   }, [focusPoint])
 
-  // rotalar değişince override'ı sıfırla
+  // rotalar gelince override'ı sıfırla; pin seçiminde routes [] olur, zoom'a dokunma
   useEffect(() => {
+    if (routes.length === 0) return
     setCenterOverride(null)
     setZoom(1)
   }, [routes])
@@ -176,7 +219,7 @@ export default function MockMap({
 
   const originAt = origin?.latLng ? project(origin.latLng) : null
   const destAt = destination?.latLng ? project(destination.latLng) : null
-  const showHint = !hintDismissed && routes.length === 0 && !loading
+  const showHint = !hintDismissed && routes.length === 0 && !loading && !pickTarget
 
   return (
     <div
@@ -195,11 +238,17 @@ export default function MockMap({
       <div className="absolute inset-0 bg-map-grid opacity-70" aria-hidden="true" />
       <svg
         viewBox={viewBox}
-        className="absolute inset-0 h-full w-full"
+        className={pickTarget ? 'absolute inset-0 h-full w-full cursor-crosshair' : 'absolute inset-0 h-full w-full'}
         preserveAspectRatio="xMidYMid slice"
         role="application"
         aria-label="Rota haritası (stilize önizleme)"
-        onClick={() => setTooltip(null)}
+        onClick={(e) => {
+          if (pickTarget && onMapPick) {
+            onMapPick(latLngFromSvgClick(e, unproject, viewBox))
+            return
+          }
+          setTooltip(null)
+        }}
       >
         {/* rota polyline'ları */}
         {routes.map((route, i) => {
@@ -224,6 +273,7 @@ export default function MockMap({
                 strokeLinejoin="round"
                 style={{ transition: 'stroke-opacity 200ms, stroke-width 200ms', cursor: 'pointer' }}
                 onClick={(e) => {
+                  if (pickTarget) return
                   e.stopPropagation()
                   onSelectRoute(route.id)
                 }}
@@ -265,6 +315,7 @@ export default function MockMap({
           <g
             transform={`translate(${originAt.x} ${originAt.y})`}
             onClick={(e) => {
+              if (pickTarget) return
               e.stopPropagation()
               setTooltip({ role: 'Başlangıç', name: origin!.name, at: originAt })
             }}
@@ -286,6 +337,7 @@ export default function MockMap({
           <g
             transform={`translate(${destAt.x} ${destAt.y})`}
             onClick={(e) => {
+              if (pickTarget) return
               e.stopPropagation()
               setTooltip({ role: 'Varış', name: destination!.name, at: destAt })
             }}

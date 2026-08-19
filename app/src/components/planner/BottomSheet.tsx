@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { motion, type PanInfo } from 'framer-motion'
 import { useReducedMotion } from '@/hooks/use-reduced-motion'
 
@@ -17,11 +17,23 @@ function snapHeights(): number[] {
  * Mobil bottom sheet — 3 snap noktası (collapsed 72px / half 55vh / full 92vh),
  * drag handle ile. Framer Motion drag + spring (stiffness 300 damping 30).
  */
-export default function BottomSheet({ children, summary }: { children: ReactNode; summary: ReactNode }) {
+export default function BottomSheet({
+  children,
+  summary,
+  collapsed,
+}: {
+  children: ReactNode
+  summary: ReactNode
+  collapsed?: boolean
+}) {
   const reduced = useReducedMotion()
   const [snapIdx, setSnapIdx] = useState(0)
   const heights = snapHeights()
   const containerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (collapsed) setSnapIdx(0)
+  }, [collapsed])
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     const el = containerRef.current

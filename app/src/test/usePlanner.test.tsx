@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { FORECAST_HORIZON_MIN, FORECAST_STEP_MIN, usePlanner } from '@/hooks/usePlanner'
+import { FORECAST_HORIZON_MIN, FORECAST_STEP_MIN, PLANNED_WINDOW_AFTER_MIN, PLANNED_WINDOW_BEFORE_MIN, PLANNED_WINDOW_STEP_MIN, usePlanner } from '@/hooks/usePlanner'
 import { MockRoutingService } from '@/lib/routing/MockRoutingService'
 import type { Place } from '@/lib/types'
 
@@ -140,6 +140,51 @@ describe('usePlanner — takas ve rota seçimi', () => {
     expect(result.current.state.travelMode).toBe('walk')
     expect(result.current.state.routes[0]!.trafficDelaySec).toBe(0)
     expect(result.current.state.routes[0]!.durationSec).toBeGreaterThan(3000)
+  })
+})
+
+describe('usePlanner — planlanan çıkış saati', () => {
+  it('saat değişince rotalar o anın trafiğiyle yeniden hesaplanır', async () => {
+    class SpyService extends MockRoutingService {
+      lastDeparture: Date | undefined
+      computeCalls = 0
+      constructor() {
+        super({ now: () => PEAK, latencyMs: 0 })
+      }
+      override async computeRoutes(
+        origin: Place,
+        destination: Place,
+        options: import('@/lib/routing/RoutingService').ComputeRoutesOptions,
+      ) {
+        this.computeCalls += 1
+        this.lastDeparture = options.departureTime
+        return super.computeRoutes(origin, destination, options)
+      }
+    }
+    const spy = new SpyService()
+    const { result } = renderHook(() => usePlanner({ service: spy }))
+    act(() => {
+      result.current.setOrigin(kadikoy)
+      result.current.setDestination(besiktas)
+    })
+    await act(async () => {
+      await result.current.search()
+    })
+    await waitFor(() => expect(result.current.state.status).toBe('forecast-ready'))
+    expect(spy.computeCalls).toBe(1)
+    expect(spy.lastDeparture).toBeUndefined()
+
+    const evening = new Date(2025, 5, 17, 18, 15)
+    await act(async () => {
+      result.current.setPlannedDeparture(evening)
+    })
+    await waitFor(() => expect(spy.computeCalls).toBe(2))
+    expect(spy.lastDeparture?.toISOString()).toBe(evening.toISOString())
+    await waitFor(() => expect(result.current.state.status).toBe('forecast-ready'))
+    expect(result.current.state.routes[0]!.durationSec).toBeGreaterThan(0)
+    expect(result.current.state.forecasts.length).toBe(
+      (PLANNED_WINDOW_BEFORE_MIN + PLANNED_WINDOW_AFTER_MIN) / PLANNED_WINDOW_STEP_MIN + 1,
+    )
   })
 })
 

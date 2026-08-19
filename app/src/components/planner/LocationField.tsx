@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Building2, Clock, Crosshair, MapPin, Navigation, Plane, X } from 'lucide-react'
+import { Building2, Clock, Crosshair, MapPin, MapPinned, Navigation, Plane, X } from 'lucide-react'
 import { getRecentPlaces, pushRecentPlace } from '@/lib/recentSearches'
 import type { Place, PlaceKind } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -26,17 +26,22 @@ export interface LocationFieldProps {
   autocomplete: (query: string) => Promise<Place[]>
   /** sadece başlangıç alanında "Konumumu kullan" */
   showLocate?: boolean
+  /** haritadan seçim aktifken vurgula */
+  picking?: boolean
+  onPickFromMap?: () => void
   /** aynı nokta hatası — shake + kırmızı ring */
   invalid?: boolean
 }
 
 export default function LocationField({
-  variant: _variant,
+  variant,
   placeholder,
   value,
   onChange,
   autocomplete,
   showLocate = false,
+  picking = false,
+  onPickFromMap,
   invalid = false,
 }: LocationFieldProps) {
   const listId = useId()
@@ -197,6 +202,21 @@ export default function LocationField({
             title="Konumumu kullan"
           >
             <Crosshair className={cn('h-4 w-4', locating && 'animate-spin text-cyan')} />
+          </button>
+        )}
+        {onPickFromMap && (
+          <button
+            type="button"
+            onClick={onPickFromMap}
+            aria-pressed={picking}
+            className={cn(
+              'rounded-lg p-1.5 transition-colors hover:bg-ink-700',
+              picking ? 'bg-ink-700 text-cyan' : 'text-faint hover:text-cyan',
+            )}
+            aria-label={variant === 'origin' ? 'Haritadan başlangıç seç' : 'Haritadan varış seç'}
+            title={variant === 'origin' ? 'Haritadan başlangıç seç' : 'Haritadan varış seç'}
+          >
+            <MapPinned className="h-4 w-4" />
           </button>
         )}
         {text.length > 0 && (

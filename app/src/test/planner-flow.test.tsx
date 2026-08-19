@@ -178,4 +178,16 @@ describe('Planner sayfası — takas ve hızlı akış', () => {
       { timeout: 5000 },
     )
   }, 20000)
+
+  it('haritadan konum seçimi başlangıç alanını doldurur', async () => {
+    renderPlanner()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Haritadan başlangıç seç' })[0]!)
+    expect(screen.getAllByText(/Haritaya tıkla — başlangıç noktasını seç/).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('application', { name: 'Rota haritası (stilize önizleme)' }))
+    await waitFor(() => {
+      const input = screen.getAllByPlaceholderText('Başlangıç noktası')[0]
+      expect(input).not.toHaveValue('')
+    })
+    expect(screen.queryByText(/Haritaya tıkla — başlangıç noktasını seç/)).not.toBeInTheDocument()
+  }, 15000)
 })
