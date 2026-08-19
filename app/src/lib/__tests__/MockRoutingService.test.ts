@@ -68,6 +68,25 @@ describe('searchKnownPlaces / autocomplete', () => {
   })
 })
 
+describe('MockRoutingService.reverseGeocode', () => {
+  it('bilinen noktaya yakın tıklamada isim yapışır, tıklanan koordinat korunur', async () => {
+    const nearKadikoy = { lat: 40.9905, lng: 29.0246 }
+    const place = await service(PEAK).reverseGeocode(nearKadikoy)
+    expect(place.name).toBe('Kadıköy')
+    expect(place.address).toContain('Kadıköy')
+    expect(place.latLng).toEqual(nearKadikoy)
+    expect(place.id).toBe('map-ist-kadikoy')
+  })
+
+  it('uzak noktada koordinat etiketi döner', async () => {
+    const far = { lat: 0, lng: 0 }
+    const place = await service(PEAK).reverseGeocode(far)
+    expect(place.name).toBe('Seçilen konum')
+    expect(place.latLng).toEqual(far)
+    expect(place.address).toMatch(/0\.00000/)
+  })
+})
+
 describe('MockRoutingService.computeRoutes', () => {
   it('uzun mesafe (şehirlerarası) 3 alternatif üretir', async () => {
     const routes = await service(PEAK).computeRoutes(kadikoy, kizilay, { travelMode: 'drive', avoid: NO_AVOID })
@@ -123,6 +142,23 @@ describe('MockRoutingService.computeRoutes', () => {
     expect(nightRoutes[0]!.trafficDelaySec).toBeLessThan(peakRoutes[0]!.trafficDelaySec)
     // toplam süre = serbest akış + gecikme tutarlılığı
     expect(peakRoutes[0]!.durationSec).toBeGreaterThan(peakRoutes[0]!.trafficDelaySec)
+  })
+
+  it('departureTime pikteyse gece saatine bakılmaksızın yüksek gecikme üretir', async () => {
+    const nightClock = service(NIGHT)
+    const atPeak = await nightClock.computeRoutes(kadikoy, besiktas, {
+      travelMode: 'drive',
+      avoid: NO_AVOID,
+      departureTime: PEAK,
+    })
+    const atNight = await nightClock.computeRoutes(kadikoy, besiktas, {
+      travelMode: 'drive',
+      avoid: NO_AVOID,
+      departureTime: NIGHT,
+    })
+    expect(atPeak[0]!.trafficDelaySec).toBeGreaterThan(atNight[0]!.trafficDelaySec)
+    expect(atPeak[0]!.durationSec).toBeGreaterThan(atNight[0]!.durationSec)
+    expect(atPeak[0]!.departureTime).toBe(PEAK.toISOString())
   })
 
   it('yürüme modunda trafik gecikmesi sıfır, süre daha uzun', async () => {

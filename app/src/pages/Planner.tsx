@@ -9,6 +9,7 @@ import { usePlanner } from '@/hooks/usePlanner'
 import { pushRecentRoute } from '@/lib/recentSearches'
 import { formatDuration } from '@/lib/format'
 import type { LatLng, Place } from '@/lib/types'
+import type { MapPickTarget } from '@/components/planner/MockMap'
 
 /** lg (1024px) üstü: resizable split-view; altı: tam ekran harita + bottom sheet */
 function useIsDesktop() {
@@ -34,6 +35,7 @@ export default function Planner() {
   const { state } = planner
   const [hoveredRouteId, setHoveredRouteId] = useState<string | null>(null)
   const [focusPoint, setFocusPoint] = useState<{ latLng: LatLng; nonce: number } | null>(null)
+  const [pickTarget, setPickTarget] = useState<MapPickTarget | null>(null)
   const isDesktop = useIsDesktop()
 
   // app-shell: sayfa seviyesinde scroll'u kilitle
@@ -44,6 +46,15 @@ export default function Planner() {
       document.body.style.overflow = prev
     }
   }, [])
+
+  useEffect(() => {
+    if (!pickTarget) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPickTarget(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [pickTarget])
 
   const onFocusStep = useCallback((latLng: LatLng) => {
     setFocusPoint((f) => ({ latLng, nonce: (f?.nonce ?? 0) + 1 }))
@@ -57,6 +68,28 @@ export default function Planner() {
       void planner.search({ origin, destination })
     },
     [planner],
+  )
+
+  const applyMapPlace = useCallback(
+    async (target: MapPickTarget, latLng: LatLng) => {
+      const place = await planner.service.reverseGeocode(latLng)
+      if (target === 'origin') planner.setOrigin(place)
+      else planner.setDestination(place)
+      setPickTarget(null)
+    },
+    [planner],
+  )
+
+  const onPickFromMap = useCallback((target: MapPickTarget) => {
+    setPickTarget((cur) => (cur === target ? null : target))
+  }, [])
+
+  const onMapPick = useCallback(
+    (latLng: LatLng) => {
+      if (!pickTarget) return
+      void applyMapPlace(pickTarget, latLng)
+    },
+    [pickTarget, applyMapPlace],
   )
 
   const onSelectRoute = useCallback(
@@ -94,6 +127,13 @@ export default function Planner() {
       onHoverRoute={setHoveredRouteId}
       focusPoint={focusPoint}
       loading={state.status === 'routes-loading'}
+      pickTarget={pickTarget}
+      onMapPick={onMapPick}
+      onMarkerDrag={applyMapPlace}
+      onCancelPick={() => setPickTarget(null)}
+      onGoTo={onFocusStep}
+      autocomplete={planner.autocomplete}
+      resolvePlace={planner.service.resolvePlace?.bind(planner.service)}
     />
   )
 
@@ -103,6 +143,8 @@ export default function Planner() {
       onHoverRoute={setHoveredRouteId}
       hoveredRouteId={hoveredRouteId}
       onFocusStep={onFocusStep}
+      pickTarget={pickTarget}
+      onPickFromMap={onPickFromMap}
     />
   )
 
@@ -144,7 +186,7 @@ export default function Planner() {
         )}
 
         {/* mobil bottom sheet */}
-        <BottomSheet summary={sheetSummary}>{plannerPanel}</BottomSheet>
+        <BottomSheet summary={sheetSummary} collapsed={Boolean(pickTarget)}>{plannerPanel}</BottomSheet>
       </div>
 
       <PlannerToast

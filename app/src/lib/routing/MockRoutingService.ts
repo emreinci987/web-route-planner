@@ -10,8 +10,8 @@ import type {
   TrafficLevel,
   TravelMode,
 } from '../types'
-import type { ComputeRoutesOptions, RoutingService } from './RoutingService'
-import { searchKnownPlaces } from './places'
+import type { ComputeRoutesOptions, ForecastSampleContext, RoutingService } from './RoutingService'
+import { nearestKnownPlace, placeFromLatLng, searchKnownPlaces } from './places'
 
 interface MockClock {
   now: () => Date
@@ -77,6 +77,18 @@ export class MockRoutingService implements RoutingService {
     return searchKnownPlaces(query)
   }
 
+  async reverseGeocode(latLng: LatLng): Promise<Place> {
+    await sleep(Math.min(this.clock.latencyMs, 80))
+    const known = nearestKnownPlace(latLng)
+    if (!known) return placeFromLatLng(latLng)
+    return placeFromLatLng(latLng, {
+      id: `map-${known.id}`,
+      name: known.name,
+      address: known.address,
+      kind: known.kind,
+    })
+  }
+
   async computeRoutes(
     origin: Place,
     destination: Place,
@@ -92,7 +104,9 @@ export class MockRoutingService implements RoutingService {
     }
 
     const mode = MODE_PROFILE[options.travelMode] ?? MODE_PROFILE.drive!
-    const profile = trafficProfile(this.clock.now())
+    const at = options.departureTime ?? this.clock.now()
+    const profile = trafficProfile(at)
+    const departureTime = at.toISOString()
 
     const sameRegion = regionOf(origin.latLng) === regionOf(destination.latLng)
     const region: Region = sameRegion ? regionOf(origin.latLng) : 'intercity'
@@ -130,6 +144,7 @@ export class MockRoutingService implements RoutingService {
         polyline,
         steps: buildSteps(origin, destination, distanceM, durationSec, profile, path),
         hasTolls: region === 'intercity' ? i === 0 : i === 1,
+        departureTime,
       })
     }
 
@@ -147,19 +162,21 @@ export class MockRoutingService implements RoutingService {
     stepMinutes: number,
     start?: Date,
     travelMode?: TravelMode,
+    _sample?: ForecastSampleContext,
   ): Promise<DepartureForecast[]> {
     await sleep(Math.min(this.clock.latencyMs, 200))
+    const measuredAt = route.departureTime ? new Date(route.departureTime) : this.clock.now()
     if (start && (!travelMode || travelMode === 'drive')) {
       return forecastDurationsAround(
         route.durationSec,
         route.trafficDelaySec,
-        this.clock.now(),
+        measuredAt,
         start,
         horizonMinutes,
         stepMinutes,
       )
     }
-    return forecastDurations(route.durationSec, route.trafficDelaySec, start ?? this.clock.now(), horizonMinutes, stepMinutes)
+    return forecastDurations(route.durationSec, route.trafficDelaySec, start ?? measuredAt, horizonMinutes, stepMinutes)
   }
 }
 

@@ -56,6 +56,8 @@ export interface RouteAlternative {
   polyline: string
   steps: RouteStep[]
   hasTolls: boolean
+  /** Bu sürenin hesaplandığı kalkış anı (ISO) — tahmin modelinin ölçüm referansı */
+  departureTime?: string
 }
 
 export interface DepartureForecast {

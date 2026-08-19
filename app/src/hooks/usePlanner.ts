@@ -14,9 +14,9 @@ import type {
 export const FORECAST_HORIZON_MIN = 120
 export const FORECAST_STEP_MIN = 5
 
-/** Planlanan çıkış saati penceresi: anchor ±90 dk, 15 dk adım */
-export const PLANNED_WINDOW_BEFORE_MIN = 90
-export const PLANNED_WINDOW_AFTER_MIN = 90
+/** Planlanan çıkış saati penceresi: anchor ±3 sa, 15 dk adım */
+export const PLANNED_WINDOW_BEFORE_MIN = 180
+export const PLANNED_WINDOW_AFTER_MIN = 180
 export const PLANNED_WINDOW_STEP_MIN = 15
 
 interface ForecastWindow {
@@ -74,16 +74,25 @@ export function usePlanner(options?: UsePlannerOptions) {
   const setAvoid = useCallback((avoid: Partial<AvoidOptions>) => dispatch({ type: 'set-avoid', avoid }), [])
 
   const runForecast = useCallback(
-    async (routeId: string, seq: number, routes: RouteAlternative[], window?: ForecastWindow) => {
+    async (
+      routeId: string,
+      seq: number,
+      routes: RouteAlternative[],
+      window?: ForecastWindow,
+      places?: { origin: Place; destination: Place },
+    ) => {
       const route = routes.find((r) => r.id === routeId)
       if (!route) return
       try {
+        const origin = places?.origin ?? state.origin
+        const destination = places?.destination ?? state.destination
         const list = await service.computeDepartureForecast(
           route,
           window?.horizonMin ?? FORECAST_HORIZON_MIN,
           window?.stepMin ?? FORECAST_STEP_MIN,
           window?.start,
-          window?.travelMode,
+          window?.travelMode ?? state.travelMode,
+          origin && destination ? { origin, destination, avoid: state.avoid } : undefined,
         )
         if (seq !== requestSeq.current) return
         // planlı pencerede öneriyi panel anchor-bazlı işaretler (findBestDepartureAround);
@@ -106,19 +115,7 @@ export function usePlanner(options?: UsePlannerOptions) {
         dispatch({ type: 'forecast-failure', message: toErrorMessage(err) })
       }
     },
-    [service],
-  )
-
-  /** Planlanan çıkış saatini ayarla/temizle — seçili rota varsa tahmini yeniden kurar */
-  const setPlannedDeparture = useCallback(
-    (date: Date | null) => {
-      setPlannedDepartureState(date)
-      const routeId = state.selectedRouteId
-      if (!routeId || state.routes.length === 0) return
-      const seq = ++requestSeq.current
-      void runForecast(routeId, seq, state.routes, windowForPlanned(date, state.travelMode))
-    },
-    [state.selectedRouteId, state.routes, state.travelMode, runForecast],
+    [service, state.origin, state.destination, state.avoid, state.travelMode],
   )
 
   /**
@@ -127,7 +124,13 @@ export function usePlanner(options?: UsePlannerOptions) {
    * (Google tahminleri seçim anında latLng'sizdir).
    */
   const runSearch = useCallback(
-    async (originInput: Place, destinationInput: Place, mode: TravelMode, seq: number) => {
+    async (
+      originInput: Place,
+      destinationInput: Place,
+      mode: TravelMode,
+      seq: number,
+      departure: Date | null = plannedDeparture,
+    ) => {
       dispatch({ type: 'search-start' })
       try {
         // latLng'siz yerleri (Google tahminleri) önce çöz
@@ -140,19 +143,36 @@ export function usePlanner(options?: UsePlannerOptions) {
         const routes = await service.computeRoutes(origin, destination, {
           travelMode: mode,
           avoid: state.avoid,
+          departureTime: departure ?? undefined,
         })
         if (seq !== requestSeq.current) return
         // çözülmüş koordinatları state'e yaz — sonraki mod değişimleri hazır okusun
         dispatch({ type: 'places-resolved', origin, destination })
         dispatch({ type: 'search-success', routes, updatedAt: Date.now() })
         const first = routes[0]
-        if (first) void runForecast(first.id, seq, routes, windowForPlanned(plannedDeparture, mode))
+        if (first) {
+          void runForecast(first.id, seq, routes, windowForPlanned(departure, mode), {
+            origin,
+            destination,
+          })
+        }
       } catch (err) {
         if (seq !== requestSeq.current) return
         dispatch({ type: 'search-failure', message: toErrorMessage(err) })
       }
     },
     [service, state.avoid, runForecast, plannedDeparture],
+  )
+
+  /** Planlanan çıkış saatini ayarla/temizle — rotaları o anın trafiğiyle yeniden çeker */
+  const setPlannedDeparture = useCallback(
+    (date: Date | null) => {
+      setPlannedDepartureState(date)
+      if (!state.origin || !state.destination) return
+      const seq = ++requestSeq.current
+      void runSearch(state.origin, state.destination, state.travelMode, seq, date)
+    },
+    [state.origin, state.destination, state.travelMode, runSearch],
   )
 
   /**

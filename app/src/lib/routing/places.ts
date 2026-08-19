@@ -1,4 +1,38 @@
-import type { Place } from '../types'
+import { haversineMeters } from '../geo'
+import type { LatLng, Place } from '../types'
+
+/** Bilinen bir mahalleye yapışma eşiği (mock reverse-geocode) */
+export const MAP_SNAP_METERS = 1500
+
+/** Haritadan seçilen nokta — isim yoksa koordinat etiketi */
+export function placeFromLatLng(latLng: LatLng, extras?: Partial<Pick<Place, 'name' | 'address' | 'kind' | 'id'>>): Place {
+  const lat = Number(latLng.lat.toFixed(5))
+  const lng = Number(latLng.lng.toFixed(5))
+  const coords = `${lat.toFixed(5)}, ${lng.toFixed(5)}`
+  return {
+    id: extras?.id ?? `map-${lat}-${lng}`,
+    name: extras?.name ?? 'Seçilen konum',
+    address: extras?.address ?? coords,
+    latLng: { lat: latLng.lat, lng: latLng.lng },
+    kind: extras?.kind ?? 'address',
+  }
+}
+
+/** Tıklanan noktaya en yakın bilinen yer; eşik dışıysa null */
+export function nearestKnownPlace(latLng: LatLng, maxMeters = MAP_SNAP_METERS): Place | null {
+  let best: Place | null = null
+  let bestD = Infinity
+  for (const p of KNOWN_PLACES) {
+    if (!p.latLng) continue
+    const d = haversineMeters(latLng, p.latLng)
+    if (d < bestD) {
+      bestD = d
+      best = p
+    }
+  }
+  if (!best || bestD > maxMeters) return null
+  return best
+}
 
 /**
  * MockRoutingService'in bildiği yerler — İstanbul / Ankara / İzmir odaklı

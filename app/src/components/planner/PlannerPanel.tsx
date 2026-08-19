@@ -10,6 +10,7 @@ import WeatherStrip from './WeatherStrip'
 import { FORECAST_HORIZON_MIN, FORECAST_STEP_MIN, type usePlanner } from '@/hooks/usePlanner'
 import { pushRecentRoute } from '@/lib/recentSearches'
 import type { Place, TravelMode } from '@/lib/types'
+import type { MapPickTarget } from './MockMap'
 
 const MODE_CHIPS: { key: TravelMode; label: string; icon: typeof Car }[] = [
   { key: 'drive', label: 'Araba', icon: Car },
@@ -21,6 +22,8 @@ export interface PlannerPanelProps {
   onHoverRoute: (routeId: string | null) => void
   hoveredRouteId: string | null
   onFocusStep: (latLng: { lat: number; lng: number }) => void
+  pickTarget?: MapPickTarget | null
+  onPickFromMap?: (target: MapPickTarget) => void
 }
 
 /** Sol panel (desktop) / bottom sheet içeriği (mobil) */
@@ -29,6 +32,8 @@ export default function PlannerPanel({
   onHoverRoute,
   hoveredRouteId,
   onFocusStep,
+  pickTarget = null,
+  onPickFromMap,
 }: PlannerPanelProps) {
   const { state, autocomplete, setOrigin, setDestination, swapLocations, setTravelMode, search, selectRoute } =
     planner
@@ -69,6 +74,8 @@ export default function PlannerPanel({
           onSwap={swapLocations}
           onSearch={handleSearch}
           autocomplete={autocomplete}
+          pickTarget={pickTarget}
+          onPickFromMap={onPickFromMap}
         />
         <WeatherStrip
           origin={state.origin}

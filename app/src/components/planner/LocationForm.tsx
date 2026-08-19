@@ -4,6 +4,7 @@ import { ArrowUpDown, Loader2, Route } from 'lucide-react'
 import LocationField from './LocationField'
 import type { Place } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import type { MapPickTarget } from './MockMap'
 
 export interface LocationFormProps {
   origin: Place | null
@@ -14,6 +15,8 @@ export interface LocationFormProps {
   onSwap: () => void
   onSearch: () => void
   autocomplete: (query: string) => Promise<Place[]>
+  pickTarget?: MapPickTarget | null
+  onPickFromMap?: (target: MapPickTarget) => void
 }
 
 export default function LocationForm({
@@ -25,6 +28,8 @@ export default function LocationForm({
   onSwap,
   onSearch,
   autocomplete,
+  pickTarget = null,
+  onPickFromMap,
 }: LocationFormProps) {
   const [invalid, setInvalid] = useState(false)
   const [swapDeg, setSwapDeg] = useState(0)
@@ -71,6 +76,8 @@ export default function LocationForm({
             onChange={onOriginChange}
             autocomplete={autocomplete}
             showLocate
+            picking={pickTarget === 'origin'}
+            onPickFromMap={onPickFromMap ? () => onPickFromMap('origin') : undefined}
             invalid={invalid}
           />
           <LocationField
@@ -79,6 +86,8 @@ export default function LocationForm({
             value={destination}
             onChange={onDestinationChange}
             autocomplete={autocomplete}
+            picking={pickTarget === 'destination'}
+            onPickFromMap={onPickFromMap ? () => onPickFromMap('destination') : undefined}
             invalid={invalid}
           />
         </div>

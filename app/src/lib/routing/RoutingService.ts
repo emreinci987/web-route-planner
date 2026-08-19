@@ -1,6 +1,7 @@
 import type {
   AvoidOptions,
   DepartureForecast,
+  LatLng,
   Place,
   RouteAlternative,
   TravelMode,
@@ -8,6 +9,15 @@ import type {
 
 export interface ComputeRoutesOptions {
   travelMode: TravelMode
+  avoid: AvoidOptions
+  /** Planlanan kalkış; yoksa servis "şimdi" kullanır */
+  departureTime?: Date
+}
+
+/** 30 dk Google süre örnekleri için iş/ev bağlamı */
+export interface ForecastSampleContext {
+  origin: Place
+  destination: Place
   avoid: AvoidOptions
 }
 
@@ -32,9 +42,12 @@ export interface RoutingService {
     stepMinutes: number,
     start?: Date,
     travelMode?: TravelMode,
+    sample?: ForecastSampleContext,
   ): Promise<DepartureForecast[]>
   /** latLng'i olmayan yeri (Google tahmini) koordinatına çözer — opsiyonel */
   resolvePlace?(place: Place): Promise<Place>
+  /** Harita tıklaması / sürükleme → yer (adres veya koordinat etiketi) */
+  reverseGeocode(latLng: LatLng): Promise<Place>
 }
 
 export { MockRoutingService } from './MockRoutingService'
